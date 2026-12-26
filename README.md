@@ -4,7 +4,8 @@ An interactive Three.js showcase of **48 unique painted metal plate cards** rend
 
 ## Structure
 - `index.html` — Standalone app (Three.js r128 via CDN, inline styles and card data).
-- `001_*.png`–`048_*.png` — 48 card plate textures referenced directly by `index.html`.
+- `cards/` — 48 card plate textures (`001_*.png`–`048_*.png`) referenced by `index.html`.
+- `launch.bat` — Double-click Windows launcher (starts a local server on port `0` and opens your browser).
 
 ## Running Locally
 Serve the repository root with any static HTTP server, for example:
