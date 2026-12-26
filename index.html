@@ -122,9 +122,9 @@
   .reading-panel {
     position: fixed; right: 20px; top: 82px; bottom: 92px;
     width: min(390px, calc(100vw - 40px));
-    background: var(--panel-strong); border: 1px solid var(--gold-line); border-radius: 18px;
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 24px 64px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,240,200,0.14);
+    background: rgba(12, 10, 18, 0.68); border: 1px solid rgba(217,180,107,0.42); border-radius: 18px;
+    backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,240,200,0.18);
     z-index: 20; display: flex; flex-direction: column; overflow: hidden;
     transform: translateX(calc(100% + 40px)); opacity: 0; pointer-events: none;
     transition: transform 0.45s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease;
@@ -209,10 +209,15 @@
   }
   .gallery-overlay.open { opacity: 1; pointer-events: auto; }
   .gallery-top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 80;
     padding: 18px 24px 12px;
+    background: linear-gradient(180deg, rgba(5, 4, 9, 0.92), rgba(5, 4, 9, 0.65) 75%, transparent);
     border-bottom: 1px solid rgba(217,180,107,0.22);
     display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
   }
+  .gallery-overlay.open ~ .gallery-top { opacity: 1; pointer-events: auto; }
+  .gallery-overlay.inspecting ~ .gallery-top { opacity: 0.25; pointer-events: none; }
   .gallery-title {
     font-family: var(--font-display); font-size: 18px; letter-spacing: 0.14em;
     color: var(--gold-bright); text-transform: uppercase;
@@ -230,17 +235,44 @@
   }
   .gallery-grid {
     padding: 20px 24px 40px; overflow-y: auto; flex: 1;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-auto-rows: max-content; gap: 16px;
+    align-content: start; align-items: start;
   }
+  .gallery-overlay.inspecting {
+    pointer-events: none;
+  }
+  .gallery-overlay.inspecting .gallery-top {
+    opacity: 0.35;
+  }
+  .gallery-overlay {
+    transition: opacity 0.3s ease;
+    background: rgba(5, 4, 9, 0.86);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .gallery-grid { display: none; }
+  #inspect-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 75; pointer-events: none;
+    display: none;
+  }
+  #inspect-canvas.active { display: block; pointer-events: auto; }
   .gallery-card {
-    background: rgba(16,13,22,0.85); border: 1px solid rgba(217,180,107,0.22);
+    background: linear-gradient(145deg, #2a2114, #14101a);
+    border: 1.5px solid rgba(217,180,107,0.42);
     border-radius: 10px; overflow: hidden; cursor: pointer;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    display: flex; flex-direction: column;
+    position: relative;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.65);
   }
   .gallery-card:hover {
-    transform: translateY(-4px); border-color: var(--gold-bright);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.7), 0 0 18px rgba(217,180,107,0.2);
+    transform: translateY(-6px) scale(1.03);
+    border-color: var(--gold-bright);
+    box-shadow: 0 18px 36px rgba(0,0,0,0.82), 0 0 22px rgba(217,180,107,0.28);
+    z-index: 2;
+  }
+  .gallery-card:active {
+    transform: translateY(-2px) scale(0.99);
   }
   .gallery-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #0a090e; }
   .gallery-card-meta { padding: 8px 10px 10px; text-align: center; }
@@ -248,25 +280,35 @@
   .gallery-card-name { font-family: var(--font-display); font-size: 12px; color: var(--text); margin-top: 2px; line-height: 1.25; }
 
   .lightbox {
-    position: fixed; inset: 0; z-index: 80;
-    background: rgba(3, 2, 6, 0.88);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    display: none; place-items: center; padding: 20px;
+    position: fixed; inset: 0; z-index: 84;
+    background: transparent;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding: 32px clamp(20px, 6vw, 72px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.28s ease;
   }
-  .lightbox.open { display: grid; }
+  .lightbox.open { opacity: 1; pointer-events: auto; }
   .lightbox-inner {
-    max-width: 780px; width: 100%;
-    background: rgba(12, 10, 18, 0.96);
+    width: min(420px, 44vw);
+    background: rgba(10, 8, 15, 0.84);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--gold-line); border-radius: 18px;
-    padding: 24px; display: grid; grid-template-columns: 260px 1fr; gap: 24px;
-    align-items: center; position: relative;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.85);
+    padding: 26px 26px 24px; display: block;
+    position: relative;
+    box-shadow: 0 26px 70px rgba(0,0,0,0.82), 0 0 28px rgba(217,180,107,0.12);
+    transform: translateX(28px);
+    opacity: 0;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
   }
-  .lightbox-inner img {
-    width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 10px;
-    border: 1px solid rgba(244,216,152,0.55); box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+  .lightbox.open.text-visible .lightbox-inner {
+    transform: translateX(0);
+    opacity: 1;
   }
-  .lightbox-info { display: flex; flex-direction: column; gap: 10px; }
+  .lightbox-inner img { display: none; }
+  .lightbox-info {
+    display: flex; flex-direction: column; gap: 10px;
+    opacity: 1; transform: none;
+  }
   .lightbox-label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
   .lightbox-text { font-family: var(--font-serif); font-size: 16px; line-height: 1.5; color: #ece4d5; }
   .lightbox-close { position: absolute; top: 14px; right: 14px; }
@@ -300,30 +342,42 @@
     <div class="brand-sub">48 Unique Paintings &middot; 6 Lineages &middot; Metal-Plate Oracle</div>
   </div>
   <div class="hud-controls">
-    <div class="chip" title="Deterministic volatile seed locking this arc">
+    <button class="chip" id="btn-reseed" title="Click to generate a fresh seed & redraw the arc" style="cursor:pointer;">
       <span class="chip-dot"></span>
-      <span class="chip-seed-label">Seed</span>
+      <span class="chip-seed-label">Omen</span>
       <span class="chip-mono" id="seed-readout">----</span>
-    </div>
+    </button>
     <button class="btn" id="btn-gallery" title="Browse all 48 unique cards">
       &#9783; Gallery
     </button>
-    <button class="btn" id="btn-audio" title="Toggle Sanctuary Audio">
-      <span id="audio-icon">&#9834;</span> <span id="audio-label">Sound Off</span>
-    </button>
-    <button class="btn" id="btn-reseed" title="Generate a fresh volatile seed & redraw the arc">
-      &#8635; Reseed
-    </button>
+    <div style="position:relative;">
+      <button class="btn" id="btn-audio-menu" title="Sanctuary Audio Mixer">
+        <span id="audio-icon">&#9834;</span> <span id="audio-label">Audio</span>
+      </button>
+      <div id="audio-popover" style="display:none;position:absolute;top:calc(100% + 8px);right:0;width:220px;padding:14px 16px;border-radius:14px;background:rgba(12,10,18,0.88);backdrop-filter:blur(16px);border:1px solid rgba(217,180,107,0.38);box-shadow:0 16px 40px rgba(0,0,0,0.75);z-index:50;flex-direction:column;gap:12px;">
+        <button class="btn" id="btn-audio" style="width:100%;justify-content:center;">Mute Audio</button>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);">
+          Master <input id="vol-master" type="range" min="0" max="100" value="68" style="accent-color:#d9b46b;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);">
+          Wind <input id="vol-wind" type="range" min="0" max="100" value="15" style="accent-color:#d9b46b;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);">
+          Chimes <input id="vol-chime" type="range" min="0" max="100" value="50" style="accent-color:#d9b46b;" />
+        </label>
+      </div>
+    </div>
   </div>
 </header>
 
 <div class="gallery-overlay" id="gallery-overlay" aria-hidden="true">
-  <div class="gallery-top">
-    <div class="gallery-title">Sanctum Archive &middot; 48 Plates</div>
-    <div class="gallery-filters" id="gallery-filters"></div>
-    <button class="panel-close" id="btn-close-gallery" aria-label="Close gallery">&times;</button>
-  </div>
   <div class="gallery-grid" id="gallery-grid"></div>
+</div>
+<canvas id="inspect-canvas"></canvas>
+<div class="gallery-top">
+  <div class="gallery-title">Sanctum Archive &middot; 48 Plates</div>
+  <div class="gallery-filters" id="gallery-filters"></div>
+  <button class="panel-close" id="btn-close-gallery" aria-label="Close gallery">&times;</button>
 </div>
 
 <div class="lightbox" id="gallery-lightbox">
@@ -333,11 +387,17 @@
     <div class="lightbox-info">
       <div class="lightbox-label" id="lb-lineage"></div>
       <div style="font-family:var(--font-display);font-size:24px;color:var(--gold-bright);" id="lb-title"></div>
+      <div id="lb-reading-ctx" style="display:none;font-size:11px;letter-spacing:0.08em;color:var(--muted);"></div>
       <div class="keyword-row" style="justify-content:flex-start;" id="lb-keywords"></div>
-      <div class="lightbox-label" style="margin-top:6px;">Upright</div>
-      <p class="lightbox-text" id="lb-upright"></p>
-      <div class="lightbox-label" style="color:#f0a8b2;margin-top:6px;">Reversed</div>
-      <p class="lightbox-text" id="lb-reversed"></p>
+      <div id="lb-upright-block">
+        <div class="lightbox-label" id="lb-upright-label" style="margin-top:6px;">Upright</div>
+        <p class="lightbox-text" id="lb-upright"></p>
+      </div>
+      <div id="lb-reversed-block">
+        <div class="lightbox-label" id="lb-reversed-label" style="color:#f0a8b2;margin-top:6px;">Reversed</div>
+        <p class="lightbox-text" id="lb-reversed"></p>
+      </div>
+      <div id="lb-role-sub" style="display:none;font-size:12px;color:var(--muted);font-style:italic;margin-top:4px;"></div>
     </div>
   </div>
 </div>
@@ -365,6 +425,7 @@
       <span class="slot-pip"></span>
       <span class="slot-pip"></span>
     </div>
+    <button class="btn" id="btn-fate" title="Allow the veiled oracle to draw the remaining plates">Let Fate Choose</button>
     <button class="btn btn-primary" id="btn-main-action" disabled>Select Plates</button>
     <button class="btn" id="btn-toggle-panel" style="display:none;">Oracle Notes</button>
   </div>
@@ -429,6 +490,14 @@
     'Lenormand Sigils': '#9dd4cc',
     'Elder Runes': '#e0b379',
     'Wildwood & Fate': '#e3a8c7'
+  };
+  const LINEAGE_DESC = {
+    'Arcana Sovereign': 'High turning points and archetypal crossroads that reshape the course of a season.',
+    'Emanation Relics': 'Angelic mirrors, boundaries, and quiet sentinels governing perception and restraint.',
+    'Alchemical Plates': 'Matter in flux—crucibles, twin flames, and vessels transmuting weight into clarity.',
+    'Lenormand Sigils': 'Plainspoken omens of daily craft, voyages, rings, keys, and the doors between them.',
+    'Elder Runes': 'Beasts and winged messengers drawn from old tracks, instinct, and enduring stride.',
+    'Wildwood & Fate': 'Playful thresholds, iron keys, wandering wisps, and masks worn at the forest edge.'
   };
 
   const SPREAD_POSITIONS = [
@@ -499,7 +568,8 @@
      3. SYNTHESIZED WEB AUDIO SOUNDSCAPE
      ========================================================================= */
   const SoundEngine = (() => {
-    let ctx = null, masterGain = null, enabled = false, ambianceStarted = false, chimeTimer = null, airGain = null;
+    let ctx = null, masterGain = null, enabled = true, ambianceStarted = false, chimeTimer = null, airGain = null;
+    let volMaster = 0.68, volWind = 0.015, volChime = 0.5;
     const BOWL_SCALE = [293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 659.25, 698.46, 880.0];
     function ensure() {
       if (!ctx) {
@@ -559,7 +629,21 @@
       lfo.connect(lg); lg.connect(bp.frequency); lfo.start();
       airGain = ctx.createGain(); airGain.gain.value = 0;
       wind.connect(bp); bp.connect(airGain); airGain.connect(masterGain); wind.start();
-      airGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 1.8);
+      airGain.gain.linearRampToValueAtTime(0.015, ctx.currentTime + 1.8);
+
+      // Occasional distant singing-bowl chimes
+      const chimeNotes = [293.66, 329.63, 392.0, 440.0, 523.25];
+      function scheduleChime(delay) {
+        if (!enabled) return;
+        chimeTimer = setTimeout(() => {
+          if (enabled && ctx) {
+            const freq = chimeNotes[Math.floor(Math.random() * chimeNotes.length)];
+            playBowlTone(freq, 0.044 * volChime, 5.6);
+          }
+          scheduleChime(6000 + Math.random() * 5000);
+        }, delay);
+      }
+      scheduleChime(1200);
     }
     function noise(dur) {
       const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
@@ -568,12 +652,17 @@
       return b;
     }
     return {
+      setVolumes(m, w, ch) {
+        if (m !== null) { volMaster = m; if (enabled && masterGain && ctx) masterGain.gain.setTargetAtTime(volMaster, ctx.currentTime, 0.05); }
+        if (w !== null) { volWind = w; if (enabled && airGain && ctx) airGain.gain.setTargetAtTime(volWind, ctx.currentTime, 0.05); }
+        if (ch !== null) volChime = ch;
+      },
       toggle() {
         enabled = !enabled;
         if (enabled) {
           ensure();
           if (masterGain) { masterGain.gain.cancelScheduledValues(ctx.currentTime); masterGain.gain.linearRampToValueAtTime(0.68, ctx.currentTime + 0.25); }
-          if (airGain) { airGain.gain.cancelScheduledValues(ctx.currentTime); airGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 1.2); }
+          if (airGain) { airGain.gain.cancelScheduledValues(ctx.currentTime); airGain.gain.linearRampToValueAtTime(0.015, ctx.currentTime + 1.2); }
           playBowlTone(440, 0.048, 4.6);
           setTimeout(() => { if (enabled) playBowlTone(587.33, 0.032, 5.0); }, 280);
           scheduleNextChime();
@@ -634,17 +723,41 @@
       },
       playRevealBuild() {
         if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
-        const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(196, n); o.frequency.exponentialRampToValueAtTime(587.3, n+0.52);
-        const g = c.createGain(); g.gain.setValueAtTime(0.001, n); g.gain.linearRampToValueAtTime(0.085, n+0.38); g.gain.exponentialRampToValueAtTime(0.0001, n+0.58);
-        o.connect(g); g.connect(masterGain); o.start(n); o.stop(n+0.62);
+        // Soft metallic air-brush + low bronze resonance as the plate lifts off velvet
+        const s = c.createBufferSource(); s.buffer = noise(0.36);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.4;
+        bp.frequency.setValueAtTime(750, n);
+        bp.frequency.exponentialRampToValueAtTime(2400, n + 0.22);
+        bp.frequency.exponentialRampToValueAtTime(900, n + 0.36);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, n);
+        g.gain.linearRampToValueAtTime(0.085, n + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0001, n + 0.36);
+        s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(n);
+
+        const body = c.createOscillator(); body.type = 'sine'; body.frequency.value = 146.83;
+        const bg = c.createGain();
+        bg.gain.setValueAtTime(0.0001, n);
+        bg.gain.linearRampToValueAtTime(0.04, n + 0.06);
+        bg.gain.exponentialRampToValueAtTime(0.0001, n + 0.42);
+        body.connect(bg); bg.connect(masterGain); body.start(n); body.stop(n + 0.45);
       },
       playRevealChord(rev = false) {
         if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
-        (rev ? [220,261.63,311.13,466.16] : [220,277.18,329.63,493.88,659.25]).forEach((f, i) => {
-          const o = c.createOscillator(); o.type = i%2===0 ? 'sine' : 'triangle'; o.frequency.value = f;
-          const g = c.createGain(); g.gain.setValueAtTime(0.001, n+i*0.045); g.gain.linearRampToValueAtTime(0.07/(i*0.25+1), n+i*0.045+0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, n+i*0.045+1.8);
-          o.connect(g); g.connect(masterGain); o.start(n+i*0.045); o.stop(n+i*0.045+1.85);
+        // Tempered bronze singing-bowl strike (inharmonic metallic partials)
+        const base = rev ? 174.61 : 220.0;
+        const partials = rev
+          ? [{ m: 1.0, g: 0.09, d: 2.1 }, { m: 2.71, g: 0.045, d: 1.4 }, { m: 4.07, g: 0.022, d: 0.9 }]
+          : [{ m: 1.0, g: 0.095, d: 2.5 }, { m: 2.0, g: 0.04, d: 1.9 }, { m: 2.71, g: 0.05, d: 1.6 }, { m: 4.07, g: 0.028, d: 1.1 }];
+        partials.forEach(p => {
+          const o = c.createOscillator(); o.type = 'sine';
+          o.frequency.value = base * p.m;
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, n);
+          g.gain.linearRampToValueAtTime(p.g, n + 0.014);
+          g.gain.exponentialRampToValueAtTime(0.0001, n + p.d);
+          o.connect(g); g.connect(masterGain);
+          o.start(n); o.stop(n + p.d + 0.05);
         });
       },
       playShuffle() {
@@ -795,22 +908,25 @@
     ctx.fillStyle = '#08060c';
     ctx.fillRect(0, 0, W, H);
 
-    // 1. Full-bleed painting (object-fit: cover inside clean plate margin)
+    // 1. Full-bleed painting (object-fit: cover inside clean plate margin) with subtle tone balance
     if (artImg) {
       const iw = artImg.naturalWidth || artImg.width;
       const ih = artImg.naturalHeight || artImg.height;
       const scale = Math.max(W / iw, H / ih);
       const dw = iw * scale, dh = ih * scale;
+      ctx.save();
+      ctx.filter = 'brightness(0.86) contrast(1.08) saturate(0.90)';
       ctx.drawImage(artImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.restore();
     }
 
     // 2. Subtle top & bottom readability scrims (leaves the center painting 100% crisp & pure!)
-    const topScrim = ctx.createLinearGradient(0, 0, 0, 150);
-    topScrim.addColorStop(0, 'rgba(6,5,10,0.86)');
-    topScrim.addColorStop(0.55, 'rgba(6,5,10,0.34)');
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 190);
+    topScrim.addColorStop(0, 'rgba(6,5,10,0.92)');
+    topScrim.addColorStop(0.5, 'rgba(6,5,10,0.48)');
     topScrim.addColorStop(1, 'rgba(6,5,10,0)');
     ctx.fillStyle = topScrim;
-    ctx.fillRect(0, 0, W, 150);
+    ctx.fillRect(0, 0, W, 190);
 
     const botScrim = ctx.createLinearGradient(0, H - 235, 0, H);
     botScrim.addColorStop(0, 'rgba(6,5,10,0)');
@@ -971,37 +1087,317 @@
   }
 
   // Hidden Cloaked Lady
-  const oracleGroup = new THREE.Group(); oracleGroup.position.set(0, 0, -5.75);
-  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x06040a, roughness: 0.96, metalness: 0.05, envMapIntensity: 0.22, side: THREE.DoubleSide });
-  const mantleMat = new THREE.MeshStandardMaterial({ color: 0x0b0712, roughness: 0.88, metalness: 0.08, envMapIntensity: 0.28, side: THREE.DoubleSide });
-  const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9b46b, metalness: 0.92, roughness: 0.24 });
-
-  const torsoGeo = new THREE.CylinderGeometry(0.76, 1.95, 2.75, 40, 14, true);
-  const pa = torsoGeo.attributes.position;
-  for (let i = 0; i < pa.count; i++) {
-    const vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
-    const fold = Math.sin(Math.atan2(vz, vx) * 8) * 0.14 * (1 - (vy + 1.375) / 2.75);
-    pa.setX(i, vx*(1+fold)); pa.setZ(i, vz*(1+fold)*0.78);
+  // =========================================================================
+  // KNEELING ORACLE (Ported to Three.js r128 with woven fabric, drapery, staff & scrying orb)
+  // =========================================================================
+  function createWovenFabricTextures() {
+    const size = 512;
+    const diffCanvas = document.createElement('canvas'); diffCanvas.width = size; diffCanvas.height = size;
+    const dCtx = diffCanvas.getContext('2d');
+    const bumpCanvas = document.createElement('canvas'); bumpCanvas.width = size; bumpCanvas.height = size;
+    const bCtx = bumpCanvas.getContext('2d');
+    dCtx.fillStyle = '#c8c8c8'; dCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = '#808080'; bCtx.fillRect(0, 0, size, size);
+    const step = 4;
+    for (let y = 0; y < size; y += step) {
+      for (let x = 0; x < size; x += step) {
+        const checker = ((x / step) + (y / step)) % 2 === 0;
+        const jitter = (Math.random() - 0.5) * 18;
+        const v = Math.max(0, Math.min(255, Math.round((checker ? 205 : 178) + jitter)));
+        dCtx.fillStyle = `rgb(${v},${v},${v})`; dCtx.fillRect(x, y, step, step);
+        const bv = Math.max(0, Math.min(255, Math.round((checker ? 165 : 95) + jitter)));
+        bCtx.fillStyle = `rgb(${bv},${bv},${bv})`; bCtx.fillRect(x, y, step, step);
+      }
+    }
+    for (let i = 0; i < 180; i++) {
+      dCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+      dCtx.fillRect(Math.random() * size, Math.random() * size, 2, 24 + Math.random() * 64);
+    }
+    const map = new THREE.CanvasTexture(diffCanvas);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(5, 4); map.encoding = THREE.sRGBEncoding;
+    const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(5, 4);
+    return { map, bumpMap };
   }
-  torsoGeo.computeVertexNormals();
-  const torso = new THREE.Mesh(torsoGeo, cloakMat); torso.position.y = 1.35; torso.castShadow = true; oracleGroup.add(torso);
-  const stole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.06), trimGoldMat); stole.position.set(0, 1.28, 0.92); stole.rotation.x = -0.34; oracleGroup.add(stole);
-  const mantle = new THREE.Mesh(new THREE.SphereGeometry(1.18, 32, 20, 0, Math.PI*2, 0, Math.PI*0.56), mantleMat);
-  mantle.scale.set(1.25, 0.72, 0.85); mantle.position.set(0, 2.15, -0.05); mantle.castShadow = true; oracleGroup.add(mantle);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.025, 10, 40), trimGoldMat); collar.rotation.x = Math.PI/2 - 0.18; collar.position.set(0, 2.68, 0.1); oracleGroup.add(collar);
-  const hoodOuter = new THREE.Mesh(new THREE.SphereGeometry(0.78, 32, 24), mantleMat); hoodOuter.scale.set(0.92, 1.18, 1.18); hoodOuter.position.set(0, 3.3, -0.05); hoodOuter.castShadow = true; oracleGroup.add(hoodOuter);
-  const hoodTrim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.032, 12, 48, Math.PI*1.22), trimGoldMat); hoodTrim.position.set(0, 3.24, 0.62); hoodTrim.rotation.z = -Math.PI*0.11; hoodTrim.rotation.x = 0.16; oracleGroup.add(hoodTrim);
-  const faceVoid = new THREE.Mesh(new THREE.CircleGeometry(0.59, 28), new THREE.MeshBasicMaterial({ color: 0x010102 })); faceVoid.position.set(0, 3.22, 0.59); faceVoid.rotation.x = 0.08; oracleGroup.add(faceVoid);
 
-  const eyeGroup = new THREE.Group(); eyeGroup.position.set(0, 3.3, 0.63);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffdc92, transparent: true, opacity: 0.85 });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), eyeMat); eyeL.scale.set(1.5, 0.52, 0.5); eyeL.position.x = -0.17;
-  const eyeR = eyeL.clone(); eyeR.position.x = 0.17; eyeGroup.add(eyeL, eyeR); oracleGroup.add(eyeGroup);
+  function createBarkBumpTexture() {
+    const size = 256;
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#888888'; ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 900; i++) {
+      const bTone = 60 + Math.floor(Math.random() * 140);
+      ctx.fillStyle = `rgba(${bTone},${bTone},${bTone},0.3)`;
+      ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 3, 10 + Math.random() * 28);
+    }
+    const bumpMap = new THREE.CanvasTexture(c);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(2, 4);
+    return bumpMap;
+  }
 
-  [-0.95, 0.95].forEach(side => {
-    const sl = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), cloakMat);
-    sl.scale.set(0.92, 0.72, 2.35); sl.position.set(side, 0.25, 1.05); sl.rotation.y = side * -0.45; oracleGroup.add(sl);
+  function createLoftedGeometry(rings, closedLoop = true) {
+    const numRings = rings.length, segs = rings[0].length, uCount = closedLoop ? segs + 1 : segs;
+    const positions = [], uvs = [], indices = [];
+    for (let r = 0; r < numRings; r++) {
+      const v = r / (numRings - 1);
+      for (let s = 0; s < uCount; s++) {
+        const p = rings[r][s % segs];
+        positions.push(p.x, p.y, p.z); uvs.push(s / (uCount - 1), v);
+      }
+    }
+    for (let r = 0; r < numRings - 1; r++) {
+      for (let s = 0; s < uCount - 1; s++) {
+        const a = r * uCount + s, b = a + 1, c = (r + 1) * uCount + s, d = c + 1;
+        indices.push(a, c, b); indices.push(b, c, d);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    return geo;
+  }
+
+  const oracleGroup = new THREE.Group();
+  oracleGroup.position.set(0, 0, -5.75);
+  oracleGroup.scale.setScalar(2.15);
+
+  const fabricTex = createWovenFabricTextures();
+  const barkBump = createBarkBumpTexture();
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x16131f, map: fabricTex.map, bumpMap: fabricTex.bumpMap, bumpScale: 0.018, roughness: 0.88, metalness: 0.06, envMapIntensity: 0.45, side: THREE.DoubleSide });
+  const innerShadowMat = new THREE.MeshStandardMaterial({ color: 0x050308, roughness: 0.96, metalness: 0.0 });
+  const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.36, metalness: 0.84, side: THREE.DoubleSide });
+  const oracleIronMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.45, metalness: 0.82 });
+  const oracleWoodMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, bumpMap: barkBump, bumpScale: 0.02, roughness: 0.85, metalness: 0.06 });
+  const oracleSkinMat = new THREE.MeshStandardMaterial({ color: 0xc9b4a0, roughness: 0.62, metalness: 0.04 });
+
+  // Draped lower robe & pooling outer cloak
+  const robeSegs = 68, robeRings = [], robeLevels = 26;
+  for (let i = 0; i < robeLevels; i++) {
+    const t = i / (robeLevels - 1);
+    const y = THREE.MathUtils.lerp(1.24, 0.005, Math.pow(t, 0.95));
+    let cz = 0.16 * (1 - t) - 0.18 * Math.pow(t, 1.5);
+    if (t > 0.65) cz -= 0.14 * Math.pow((t - 0.65) / 0.35, 1.6);
+    const rx = 0.24 + 0.38 * Math.pow(t, 1.25) + 0.22 * Math.pow(Math.max(0, t - 0.72) / 0.28, 1.8);
+    const rz = 0.21 + 0.42 * Math.pow(t, 1.2) + 0.28 * Math.pow(Math.max(0, t - 0.68) / 0.32, 1.7);
+    const ring = [], foldAmp = 0.012 + 0.058 * Math.pow(t, 1.45);
+    for (let s = 0; s < robeSegs; s++) {
+      const theta = (s / robeSegs) * Math.PI * 2;
+      const folds = Math.sin(theta * 9 + 0.3) * 0.55 + Math.sin(theta * 15 - 0.7) * 0.28 + Math.cos(theta * 5 + 1.1) * 0.17;
+      const frontFactor = Math.max(0, Math.sin(theta));
+      const kneeBump = Math.sin(Math.min(1, Math.max(0, (t - 0.45) / 0.45)) * Math.PI) * 0.14 * Math.pow(frontFactor, 2.5);
+      const backFactor = Math.max(0, -Math.sin(theta));
+      const trainExt = Math.pow(t, 1.9) * 0.34 * Math.pow(backFactor, 1.6);
+      const rMod = 1.0 + (folds * foldAmp) / Math.max(0.25, rx);
+      const py = i === robeLevels - 1 ? 0.004 : y + Math.sin(theta * 9) * 0.008 * t;
+      ring.push(new THREE.Vector3(Math.cos(theta) * rx * rMod, py, cz + Math.sin(theta) * (rz * rMod + kneeBump) - trainExt));
+    }
+    robeRings.push(ring);
+  }
+  const robeMesh = new THREE.Mesh(createLoftedGeometry(robeRings, true), cloakMat);
+  robeMesh.castShadow = true; robeMesh.receiveShadow = true; oracleGroup.add(robeMesh);
+
+  const trimRings = [robeRings[robeLevels - 3], robeRings[robeLevels - 1]].map((ring, idx) =>
+    ring.map(p => new THREE.Vector3(p.x * 1.007, p.y + (idx === 0 ? 0.01 : 0.004), p.z * 1.007))
+  );
+  oracleGroup.add(new THREE.Mesh(createLoftedGeometry(trimRings, true), trimGoldMat));
+
+  // Upper body group (subtle breathing motion)
+  const oracleUpperBody = new THREE.Group();
+  oracleUpperBody.position.set(0, 1.12, 0.12);
+  oracleGroup.add(oracleUpperBody);
+
+  const mantleSegs = 56, mantleRings = [], mantleLevels = 14;
+  for (let i = 0; i < mantleLevels; i++) {
+    const t = i / (mantleLevels - 1);
+    const y = THREE.MathUtils.lerp(0.24, -0.22, Math.pow(t, 0.92));
+    const rx = 0.17 + 0.34 * Math.pow(t, 0.85), rz = 0.16 + 0.29 * Math.pow(t, 0.9), cz = -0.04 * t;
+    const ring = [];
+    for (let s = 0; s < mantleSegs; s++) {
+      const theta = (s / mantleSegs) * Math.PI * 2;
+      const fold = (Math.sin(theta * 10 + 0.5) * 0.6 + Math.cos(theta * 6) * 0.4) * 0.026 * t;
+      const backDip = Math.max(0, -Math.sin(theta)) * 0.14 * t;
+      ring.push(new THREE.Vector3(Math.cos(theta) * (rx + fold), y - backDip, cz + Math.sin(theta) * (rz + fold)));
+    }
+    mantleRings.push(ring);
+  }
+  const mantleMesh = new THREE.Mesh(createLoftedGeometry(mantleRings, true), cloakMat);
+  mantleMesh.castShadow = true; mantleMesh.receiveShadow = true; oracleUpperBody.add(mantleMesh);
+  const mantleTrimRings = [mantleRings[mantleLevels - 2], mantleRings[mantleLevels - 1]].map(ring =>
+    ring.map(p => new THREE.Vector3(p.x * 1.01, p.y - 0.002, p.z * 1.01))
+  );
+  oracleUpperBody.add(new THREE.Mesh(createLoftedGeometry(mantleTrimRings, true), trimGoldMat));
+
+  const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 10, 24), trimGoldMat);
+  clasp.position.set(0, 0.15, 0.195); clasp.rotation.x = 0.25; oracleUpperBody.add(clasp);
+
+  // Deep pointed drooping hood & veiled face
+  const oracleHoodGroup = new THREE.Group();
+  oracleHoodGroup.position.set(0, 0.22, 0.02);
+  oracleHoodGroup.rotation.x = 0.18;
+  oracleUpperBody.add(oracleHoodGroup);
+
+  const hoodSegs = 48, hoodRings = [];
+  const hoodSpine = [
+    { z: 0.23,  y: 0.12, rx: 0.185, ry: 0.215, fold: 0.010 },
+    { z: 0.16,  y: 0.16, rx: 0.210, ry: 0.235, fold: 0.014 },
+    { z: 0.05,  y: 0.19, rx: 0.205, ry: 0.230, fold: 0.016 },
+    { z: -0.08, y: 0.20, rx: 0.175, ry: 0.195, fold: 0.015 },
+    { z: -0.22, y: 0.17, rx: 0.125, ry: 0.140, fold: 0.012 },
+    { z: -0.36, y: 0.10, rx: 0.072, ry: 0.082, fold: 0.008 },
+    { z: -0.49, y: 0.01, rx: 0.026, ry: 0.030, fold: 0.003 },
+    { z: -0.56, y: -0.05, rx: 0.004, ry: 0.004, fold: 0.0 }
+  ];
+  hoodSpine.forEach((sec, idx) => {
+    const ring = [];
+    for (let s = 0; s < hoodSegs; s++) {
+      const a = (s / hoodSegs) * Math.PI * 2;
+      const ripple = Math.sin(a * 6 + idx * 0.4) * sec.fold;
+      const peak = Math.max(0, Math.sin(a)) * 0.035 * (1 - idx / hoodSpine.length);
+      ring.push(new THREE.Vector3(
+        Math.cos(a) * (sec.rx + ripple),
+        sec.y + Math.sin(a) * (sec.ry + ripple) + peak,
+        sec.z + Math.cos(a * 2) * 0.012 * (1 - idx / hoodSpine.length)
+      ));
+    }
+    hoodRings.push(ring);
   });
+  const hoodMesh = new THREE.Mesh(createLoftedGeometry(hoodRings, true), cloakMat);
+  hoodMesh.castShadow = true; hoodMesh.receiveShadow = true; oracleHoodGroup.add(hoodMesh);
+  const hoodRimRings = [hoodRings[0], hoodRings[1]].map((ring, idx) =>
+    ring.map(p => new THREE.Vector3(p.x * 1.015, p.y * 1.005, p.z + (idx === 0 ? 0.006 : -0.01)))
+  );
+  oracleHoodGroup.add(new THREE.Mesh(createLoftedGeometry(hoodRimRings, true), trimGoldMat));
+
+  const headShadow = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 24), innerShadowMat);
+  headShadow.scale.set(0.88, 1.08, 0.95); headShadow.position.set(0, 0.13, 0.06); oracleHoodGroup.add(headShadow);
+
+  const browCirclet = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.005, 8, 32, Math.PI * 0.85), trimGoldMat);
+  browCirclet.position.set(0, 0.195, 0.075); browCirclet.rotation.set(Math.PI / 2 + 0.15, 0, Math.PI * 0.075); oracleHoodGroup.add(browCirclet);
+  const browCrescent = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 8, 20, Math.PI * 1.25), trimGoldMat);
+  browCrescent.position.set(0, 0.215, 0.188); browCrescent.rotation.z = -Math.PI * 0.12; oracleHoodGroup.add(browCrescent);
+
+  // Warm golden glowing oracle eyes (cursor & card tracking!)
+  const eyeGroup = new THREE.Group();
+  eyeGroup.position.set(0, 0.145, 0.188);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe69c, transparent: true, opacity: 0.96 });
+  [-0.036, 0.036].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), eyeMat);
+    eye.scale.set(1.38, 0.54, 0.58); eye.position.x = ex;
+    eyeGroup.add(eye);
+  });
+  oracleHoodGroup.add(eyeGroup);
+
+  // Hanging bell sleeves & cupped slender hands (r128 CylinderGeometry fingers)
+  function createBellSleeve(side) {
+    const sg = new THREE.Group();
+    const segs = 32;
+    const spine = [
+      { p: new THREE.Vector3(side * 0.23, 0.14, 0.02),  rx: 0.11, ry: 0.12, drop: 0.0 },
+      { p: new THREE.Vector3(side * 0.29, -0.02, 0.08), rx: 0.12, ry: 0.14, drop: 0.04 },
+      { p: new THREE.Vector3(side * 0.26, -0.14, 0.18), rx: 0.13, ry: 0.18, drop: 0.11 },
+      { p: new THREE.Vector3(side * 0.19, -0.17, 0.30), rx: 0.14, ry: 0.24, drop: 0.20 },
+      { p: new THREE.Vector3(side * 0.13, -0.16, 0.39), rx: 0.13, ry: 0.28, drop: 0.26 }
+    ];
+    const rings = spine.map((s, idx) => {
+      const ring = [];
+      for (let k = 0; k < segs; k++) {
+        const a = (k / segs) * Math.PI * 2;
+        const fold = Math.sin(a * 6 + idx) * 0.012 * (idx / 4);
+        const underDroop = Math.max(0, -Math.sin(a)) * s.drop;
+        ring.push(new THREE.Vector3(
+          s.p.x + Math.cos(a) * (s.rx + fold) * 0.65,
+          s.p.y + Math.sin(a) * (s.ry * 0.55 + fold) - underDroop,
+          s.p.z + Math.cos(a) * side * 0.04
+        ));
+      }
+      return ring;
+    });
+    const sm = new THREE.Mesh(createLoftedGeometry(rings, true), cloakMat);
+    sm.castShadow = true; sm.receiveShadow = true; sg.add(sm);
+    const cuffRings = [rings[rings.length - 2], rings[rings.length - 1]].map(r => r.map(pt => new THREE.Vector3(pt.x, pt.y, pt.z + 0.005)));
+    sg.add(new THREE.Mesh(createLoftedGeometry(cuffRings, true), trimGoldMat));
+
+    const hand = new THREE.Group();
+    hand.position.set(side * 0.105, -0.175, 0.435);
+    hand.rotation.set(0.28, -side * 0.42, side * 0.35);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 14), oracleSkinMat);
+    palm.scale.set(0.85, 0.42, 1.25); palm.castShadow = true; hand.add(palm);
+    const fingerGeo = new THREE.CylinderGeometry(0.0055, 0.0068, 0.052, 8);
+    for (let f = 0; f < 4; f++) {
+      const finger = new THREE.Mesh(fingerGeo, oracleSkinMat);
+      finger.position.set((f - 1.5) * 0.016, 0.006, 0.056);
+      finger.rotation.x = Math.PI / 2 - 0.32;
+      hand.add(finger);
+    }
+    sg.add(hand);
+    return sg;
+  }
+  oracleUpperBody.add(createBellSleeve(-1));
+  oracleUpperBody.add(createBellSleeve(1));
+
+  // Floating scrying orb & rotating brass meridian rings
+  const oracleScryingGroup = new THREE.Group();
+  oracleScryingGroup.position.set(0, 1.07, 0.56);
+  oracleGroup.add(oracleScryingGroup);
+
+  const orbShellMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffe0a8, emissive: 0xd99b43, emissiveIntensity: 0.35,
+    transparent: true, opacity: 0.46, roughness: 0.1, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.06
+  });
+  oracleScryingGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 28, 28), orbShellMat));
+  const oracleOrbCore = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.062, 2),
+    new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffc86b, emissiveIntensity: 1.9, roughness: 0.2 })
+  );
+  oracleScryingGroup.add(oracleOrbCore);
+
+  const oracleMeridian1 = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.0055, 10, 48), trimGoldMat);
+  oracleMeridian1.rotation.x = 0.65; oracleScryingGroup.add(oracleMeridian1);
+  const oracleMeridian2 = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.0045, 10, 48), trimGoldMat);
+  oracleMeridian2.rotation.set(-0.45, 0.85, 0); oracleScryingGroup.add(oracleMeridian2);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), trimGoldMat);
+    bead.position.set(Math.cos(a) * 0.195, Math.sin(a) * 0.195, 0);
+    oracleMeridian2.add(bead);
+  }
+  const orbLight = new THREE.PointLight(0xffcf78, 1.3, 6.0, 1.8);
+  oracleScryingGroup.add(orbLight);
+
+  // Gnarled twisted wooden staff with iron crescent fork & swaying brass charms
+  const staffGroup = new THREE.Group();
+  staffGroup.position.set(0.68, 0, 0.12); staffGroup.rotation.set(0.08, 0, -0.14);
+  oracleGroup.add(staffGroup);
+  const staffCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.03, 0.48, 0.02), new THREE.Vector3(0.04, 0.98, -0.03),
+    new THREE.Vector3(-0.02, 1.48, 0.02), new THREE.Vector3(0.02, 1.92, -0.01), new THREE.Vector3(0, 2.15, 0)
+  ]);
+  const staffGeo = new THREE.TubeGeometry(staffCurve, 44, 0.026, 10, false);
+  const sPa = staffGeo.attributes.position;
+  for (let i = 0; i < sPa.count; i++) {
+    const vy = sPa.getY(i), t = vy / 2.15;
+    const bark = 1 + Math.sin(vy * 14) * 0.08, taper = 1.15 - t * 0.25;
+    const ctr = staffCurve.getPoint(Math.min(1, Math.max(0, t)));
+    sPa.setX(i, ctr.x + (sPa.getX(i) - ctr.x) * bark * taper);
+    sPa.setZ(i, ctr.z + (sPa.getZ(i) - ctr.z) * bark * taper);
+  }
+  staffGeo.computeVertexNormals();
+  const staffMesh = new THREE.Mesh(staffGeo, oracleWoodMat); staffMesh.castShadow = true; staffGroup.add(staffMesh);
+
+  const staffCrown = new THREE.Group(); staffCrown.position.set(0, 2.16, 0); staffGroup.add(staffCrown);
+  staffCrown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.09, 12), oracleIronMat));
+  const cFork = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 10, 28, Math.PI * 1.35), oracleIronMat);
+  cFork.position.y = 0.16; cFork.rotation.z = Math.PI * 0.825; staffCrown.add(cFork);
+
+  const oracleCharmPivots = [];
+  [[-0.135, 0.12, 0.14, 0], [0.135, 0.12, 0.18, 1.9], [0, 0.04, 0.11, 3.4]].forEach(([cx, cy, len, ph]) => {
+    const piv = new THREE.Group(); piv.position.set(cx, cy, 0); piv.userData.phase = ph;
+    const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, len, 6), trimGoldMat); ch.position.y = -len / 2; piv.add(ch);
+    const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), trimGoldMat); gm.scale.set(0.8, 1.4, 0.8); gm.position.y = -len - 0.018; piv.add(gm);
+    staffCrown.add(piv); oracleCharmPivots.push(piv);
+  });
+
   scene.add(oracleGroup);
 
   // Candlesticks
@@ -1050,9 +1446,42 @@
   const plateEdgeMat = new THREE.MeshStandardMaterial({ color: 0xdcb466, metalness: 0.95, roughness: 0.2 });
   const plateHoverEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0x6b4b12, emissiveIntensity: 0.65, metalness: 0.96, roughness: 0.14 });
 
-  let sharedBackTex = null, cardEntities = [], selectedOrder = [];
+  let sharedBackTex = null, cardEntities = [], selectedOrder = [], ambientCards = [];
+  let ambientState = { mode: 'orbit', t: 0, dur: 0.9, retreat: 0, formation: 'orbit' };
   let phase = 'select', activeInspectIdx = -1, activePanelTab = 'card', hoveredCard = null;
   let shuffling = false;
+
+  function initAmbientCards() {
+    if (ambientCards.length || !sharedBackTex) return;
+    const slabGeo = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
+    const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.025, CARD_H - 0.025);
+    const backMat = new THREE.MeshStandardMaterial({ map: sharedBackTex, roughness: 0.36, metalness: 0.65, envMapIntensity: 0.9 });
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+      const g = new THREE.Group();
+      const slab = new THREE.Mesh(slabGeo, plateEdgeMat);
+      const top = new THREE.Mesh(faceGeo, backMat);
+      top.position.y = CARD_T/2 + 0.0015; top.rotation.x = -Math.PI/2;
+      const bot = new THREE.Mesh(faceGeo, backMat);
+      bot.position.y = -CARD_T/2 - 0.0015; bot.rotation.x = Math.PI/2;
+      g.add(slab, top, bot);
+      const scale = 0.72 + (i % 3) * 0.14;
+      g.scale.setScalar(scale);
+      scene.add(g);
+      ambientCards.push({
+        group: g,
+        baseScale: scale,
+        angle: (i / count) * Math.PI * 2,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.045 + (i % 4) * 0.012),
+        radiusX: 7.2 + (i % 3) * 1.6,
+        radiusZ: 4.0 + (i % 2) * 1.4,
+        baseY: 2.2 + (i % 4) * 0.85,
+        bobPhase: i * 1.17,
+        spinX: 0.22 + (i % 3) * 0.08,
+        spinZ: 0.18 + (i % 4) * 0.06
+      });
+    }
+  }
 
   function computeArcTransform(idx) {
     const t = idx / (ARC_COUNT - 1);
@@ -1061,20 +1490,82 @@
   }
 
   function clearCards() {
+    if (typeof inspectedTableCard !== 'undefined' && inspectedTableCard) {
+      inspectedTableCard = null;
+    }
+    if (typeof inspectState !== 'undefined' && inspectState.active && inspectState.source === 'table') {
+      inspectState.active = false;
+      inspectState.tile = null;
+      if (inspectTray) inspectTray.visible = false;
+      lightbox.classList.remove('open', 'text-visible');
+      galleryActive = false;
+      if (galleryWall) galleryWall.visible = true;
+      inspectCanvas.classList.remove('active');
+      clearGalleryTiles();
+    }
     cardEntities.forEach(e => { scene.remove(e.root); e.frontTex.dispose(); });
     cardEntities = []; selectedOrder = []; hoveredCard = null; activeInspectIdx = -1;
   }
 
   async function dealNewArc(playShuffleAnim = true) {
-    clearCards();
+    focusedCard = null;
+    closePanel();
     phase = 'select';
     shuffling = playShuffleAnim;
     const seedWords = createVolatileSeedWords();
     const rng = xoshiro128ss(seedWords);
-    document.getElementById('seed-readout').textContent = formatSeedHex(seedWords);
+    const rawSeedHex = formatSeedHex(seedWords);
+    const sigils = '✦✧☽☉◈⟡⟁☍✶⊹⋆⬡⬟◉◎⟐';
+    const glyphSeed = rawSeedHex.replace(/[^0-9A-F]/g, '').slice(0, 8).split('').map(ch => sigils[parseInt(ch, 16)]).join(' ');
+    const seedEl = document.getElementById('seed-readout');
+    seedEl.textContent = glyphSeed;
+    document.getElementById('btn-reseed').title = `Seed: ${rawSeedHex} — Click to redraw`;
 
     const drawn = deterministicShuffle(HYBRID_DECK, rng).slice(0, ARC_COUNT);
-    const paintings = await Promise.all(drawn.map(c => loadPainting(c.img)));
+    const paintingsPromise = Promise.all(drawn.map(c => loadPainting(c.img)));
+
+    if (playShuffleAnim && cardEntities.length > 0) {
+      SoundEngine.playShuffle();
+      const gatherMs = 460;
+      const oldCards = cardEntities.slice();
+      const starts = oldCards.map(c => ({
+        pos: c.root.position.clone(),
+        rotY: c.root.rotation.y,
+        rotZ: c.pivot.rotation.z,
+        rotX: c.pivot.rotation.x
+      }));
+      ambientState.mode = 'gather'; ambientState.t = 0; ambientState.dur = gatherMs / 1000;
+      ambientCards.forEach(ac => { ac.startPos = ac.group.position.clone(); });
+      await new Promise(resolve => {
+        const startT = performance.now();
+        function stepGather(now) {
+          const p = Math.min(1, (now - startT) / gatherMs);
+          const e = easeInOutCubic(p);
+          oldCards.forEach((c, i) => {
+            c.anim = null; c.flipAnim = null; c.shuffleAnim = null;
+            const s = starts[i];
+            const targetY = 0.45 + (i % ARC_COUNT) * 0.068;
+            c.root.position.set(
+              THREE.MathUtils.lerp(s.pos.x, 0, e),
+              THREE.MathUtils.lerp(s.pos.y, targetY, e) + Math.sin(p * Math.PI) * 0.85,
+              THREE.MathUtils.lerp(s.pos.z, -1.25, e)
+            );
+            c.root.rotation.y = THREE.MathUtils.lerp(s.rotY, (i % 2 === 0 ? 1 : -1) * 0.08, e);
+            c.pivot.rotation.z = THREE.MathUtils.lerp(s.rotZ, 0, e);
+            c.pivot.rotation.x = THREE.MathUtils.lerp(s.rotX, 0, e);
+          });
+          if (p < 1) requestAnimationFrame(stepGather);
+          else resolve();
+        }
+        requestAnimationFrame(stepGather);
+      });
+    }
+
+    const paintings = await paintingsPromise;
+    clearCards();
+    if (playShuffleAnim && ambientCards.length) {
+      ambientState.mode = 'explode'; ambientState.t = 0; ambientState.dur = 1.42;
+    }
 
     const slabGeo = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
     const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.025, CARD_H - 0.025);
@@ -1083,7 +1574,7 @@
     drawn.forEach((cardData, i) => {
       const reversed = rng.nextFloat() < 0.32;
       const frontTex = createCardFrontTexture(cardData, paintings[i]);
-      const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.34, metalness: 0.22, envMapIntensity: 0.65 });
+      const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.38 });
 
       const root = new THREE.Group(), pivot = new THREE.Group(); root.add(pivot);
       const slabMesh = new THREE.Mesh(slabGeo, plateEdgeMat); slabMesh.castShadow = true; slabMesh.receiveShadow = true; pivot.add(slabMesh);
@@ -1156,12 +1647,23 @@
   function beginReveal() {
     if (!selectedOrder.length || phase !== 'select') return;
     phase = 'reveal'; updateHUD();
-    setWhisper('Touch the glowing plate—or press Reveal Next—to turn each omen.');
+    cardEntities.forEach((c, i) => {
+      if (c.selectedSlot < 0) {
+        const dir = c.homePos.x >= 0 ? 1 : -1;
+        const flyPos = new THREE.Vector3(c.homePos.x + dir * (4.5 + (i % 3) * 1.4), c.homePos.y + 3.2 + (i % 4) * 0.6, c.homePos.z - 8.5);
+        slideTo(c, flyPos, c.homeRotY + dir * 0.9, 0.95 + (i % 4) * 0.08, () => {
+          c.root.visible = false;
+        });
+      }
+    });
+    setWhisper('Touch a glowing plate—or press Reveal All—to turn each omen.');
   }
 
+  let revealLoiterTimer = null;
   function revealCard(card) {
     if (card.revealed || card.flipAnim) return;
-    card.revealed = true; activeInspectIdx = card.selectedSlot; activePanelTab = 'card';
+    card.revealed = true; focusedCard = card; activeInspectIdx = card.selectedSlot; activePanelTab = 'card';
+    if (revealLoiterTimer) { clearTimeout(revealLoiterTimer); revealLoiterTimer = null; }
     SoundEngine.playRevealBuild();
     card.flipAnim = { elapsed: 0, duration: 1.38, baseY: SLOT_POSITIONS[card.selectedSlot].y, startRotZ: card.pivot.rotation.z, endRotZ: Math.PI, sound: false, burst: false };
     if (selectedOrder.every(c => c.revealed)) phase = 'complete';
@@ -1186,8 +1688,9 @@
   };
 
   renderer.domElement.addEventListener('pointermove', e => {
+    if (galleryActive || inspectState.active) return;
     updatePtr(e); raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(cardEntities.map(c => c.slabMesh), false);
+    const hits = raycaster.intersectObjects(cardEntities.filter(c => c.root.visible).map(c => c.slabMesh), false);
     const hit = hits.length ? hits[0].object.userData.card : null;
     if (hit !== hoveredCard) {
       if (hoveredCard) hoveredCard.slabMesh.material = plateEdgeMat;
@@ -1203,22 +1706,57 @@
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       focusedCard = null;
-      closeLightbox();
-      closeGallery();
+      if (inspectState.active) closeLightbox();
+      else if (galleryOverlay.classList.contains('open')) closeGallery();
+      else closePanel();
     }
   });
 
   renderer.domElement.addEventListener('pointerdown', e => {
+    if (galleryActive || inspectState.active) return;
     SoundEngine.unlock(); updatePtr(e); raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(cardEntities.map(c => c.slabMesh), false);
-    if (!hits.length) { focusedCard = null; return; }
+    const hits = raycaster.intersectObjects(cardEntities.filter(c => c.root.visible).map(c => c.slabMesh), false);
+    if (!hits.length) {
+      // Compare floating cards vs Oracle by camera distance so cards in front of her win clicks
+      const ambMeshes = ambientCards.filter(a => a.group.visible).map(a => a.group.children[0]);
+      const ambHits = ambMeshes.length ? raycaster.intersectObjects(ambMeshes, false) : [];
+      const oracleHits = oracleGroup ? raycaster.intersectObjects(oracleGroup.children, true) : [];
+      const nearestAmb = ambHits.length ? ambHits[0] : null;
+      const nearestOracle = oracleHits.length ? oracleHits[0] : null;
+
+      if (nearestAmb && (!nearestOracle || nearestAmb.distance <= nearestOracle.distance)) {
+        const hitGroup = nearestAmb.object.parent;
+        const ac = ambientCards.find(a => a.group === hitGroup);
+        if (ac) {
+          ac.spinBoostX = (Math.random() > 0.5 ? 1 : -1) * (4.5 + Math.random() * 4.5);
+          ac.spinBoostY = (Math.random() > 0.5 ? 1 : -1) * (4.5 + Math.random() * 5.0);
+          ac.spinBoostZ = (Math.random() > 0.5 ? 1 : -1) * (3.0 + Math.random() * 4.0);
+          SoundEngine.playHover();
+          return;
+        }
+      }
+      if (nearestOracle) {
+        const order = ['orbit', 'halo', 'stack'];
+        const next = order[(order.indexOf(ambientState.formation) + 1) % order.length];
+        ambientState.formation = next;
+        if (next === 'stack' || next === 'halo') {
+          ambientCards.forEach(ac => {
+            ac.spinBoostX = ac.spinBoostY = ac.spinBoostZ = 0;
+            ac.spinAngleX = ac.spinAngleY = ac.spinAngleZ = 0;
+          });
+        }
+        SoundEngine.playHover();
+        flashToast(next === 'halo' ? 'The arcana circles the oracle' : next === 'stack' ? 'The deck rests at her side' : 'The arcana drifts free');
+        return;
+      }
+      focusedCard = null; closePanel(); return;
+    }
     const card = hits[0].object.userData.card;
     if (phase === 'select') selectCard(card);
     else if (card.selectedSlot >= 0) {
       if (!card.revealed) revealCard(card);
       else {
-        focusedCard = (focusedCard === card) ? null : card;
-        activeInspectIdx = card.selectedSlot; activePanelTab = 'card'; openPanel();
+        inspectTableCard(card);
       }
     }
   });
@@ -1228,6 +1766,7 @@
      ========================================================================= */
   const whisperBar = document.getElementById('whisper-bar');
   const btnMain = document.getElementById('btn-main-action');
+  const btnFate = document.getElementById('btn-fate');
   const btnTogglePanel = document.getElementById('btn-toggle-panel');
   const slotPips = Array.from(document.querySelectorAll('#slot-pips .slot-pip'));
   const panel = document.getElementById('reading-panel');
@@ -1242,17 +1781,19 @@
     slotPips.forEach((p, i) => { p.classList.remove('filled','revealed'); const c = selectedOrder[i]; if (c) p.classList.add(c.revealed ? 'revealed' : 'filled'); });
     if (phase === 'select') {
       btnMain.disabled = selectedOrder.length === 0;
-      btnMain.textContent = selectedOrder.length ? `Begin Reveal (${selectedOrder.length})` : 'Select Plates';
+      btnMain.textContent = selectedOrder.length ? 'Begin Reveal' : 'Select Plates';
+      if (btnFate) btnFate.style.display = selectedOrder.length < 5 ? 'inline-flex' : 'none';
       btnTogglePanel.style.display = 'none';
       setWhisper(selectedOrder.length === 0 ? 'The veiled oracle awaits. Select up to five plates from the outer arc.'
         : selectedOrder.length < 5 ? `${selectedOrder.length} of 5 plates drawn to the sanctum. Choose more or begin the reveal.`
         : 'Five plates rest in alignment. Begin the reveal when ready.');
     } else if (phase === 'reveal') {
-      btnMain.disabled = false; btnMain.textContent = `Reveal Next (${selectedOrder.filter(c => !c.revealed).length})`;
-      btnTogglePanel.style.display = selectedOrder.some(c => c.revealed) ? 'inline-flex' : 'none';
+      if (btnFate) btnFate.style.display = 'none';
+      btnMain.disabled = false; btnMain.textContent = 'Reveal All';
+      btnTogglePanel.style.display = 'none';
     } else {
-      btnMain.disabled = false; btnMain.textContent = 'View Full Spread';
-      btnTogglePanel.style.display = 'inline-flex';
+      btnMain.disabled = false; btnMain.textContent = 'Draw Again';
+      btnTogglePanel.style.display = 'none';
       setWhisper('Every chosen plate stands illuminated before the veiled oracle.');
     }
   }
@@ -1290,7 +1831,53 @@
     }
   }
 
-  btnMain.addEventListener('click', () => { SoundEngine.unlock(); if (phase === 'select') beginReveal(); else revealNext(); });
+  let fateDrawing = false;
+  if (btnFate) {
+    btnFate.addEventListener('click', () => {
+      SoundEngine.unlock();
+      if (phase !== 'select' || fateDrawing || shuffling) return;
+      const need = 5 - selectedOrder.length;
+      if (need <= 0) return;
+      const pool = cardEntities.filter(c => c.selectedSlot < 0 && !c.anim);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const picks = pool.slice(0, need);
+      fateDrawing = true;
+      btnFate.disabled = true;
+      setWhisper('The unseen hand drifts across the arc…');
+      picks.forEach((c, idx) => {
+        setTimeout(() => {
+          if (phase === 'select' && c.selectedSlot < 0 && selectedOrder.length < 5) selectCard(c);
+          if (idx === picks.length - 1) { fateDrawing = false; btnFate.disabled = false; }
+        }, idx * 280);
+      });
+    });
+  }
+  let revealingAll = false;
+  function revealAllCards() {
+    if (phase !== 'reveal' || revealingAll) return;
+    const pending = selectedOrder.filter(c => !c.revealed);
+    if (!pending.length) return;
+    revealingAll = true;
+    btnMain.disabled = true;
+    pending.forEach((c, idx) => {
+      setTimeout(() => {
+        if (!c.revealed) revealCard(c);
+        if (idx === pending.length - 1) {
+          revealingAll = false;
+          btnMain.disabled = false;
+        }
+      }, idx * 1450);
+    });
+  }
+  btnMain.addEventListener('click', () => {
+    SoundEngine.unlock();
+    if (phase === 'select') beginReveal();
+    else if (phase === 'reveal') revealAllCards();
+    else { closePanel(); dealNewArc(true); }
+  });
   btnTogglePanel.addEventListener('click', () => panel.classList.contains('open') ? closePanel() : openPanel());
   document.getElementById('btn-close-panel').addEventListener('click', closePanel);
   document.getElementById('tab-card').addEventListener('click', () => { activePanelTab = 'card'; renderPanel(); });
@@ -1314,7 +1901,7 @@
   }
   window.addEventListener('resize', onResize);
 
-  const clock = new THREE.Clock(), targetCam = new THREE.Vector3(), targetLook = new THREE.Vector3();
+  const clock = new THREE.Clock(), targetCam = new THREE.Vector3(), targetLook = new THREE.Vector3(), currentLook = BASE_LOOK_AT.clone();
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -1324,9 +1911,34 @@
     candleLightL.intensity = 2.8*flL; candleLightR.intensity = 2.8*flR;
     candleFlames.forEach((f, i) => { const fl = i===0?flL:flR; f.scale.set(0.95+(fl-1)*0.7, 0.9+(fl-1)*1.4, 0.95+(fl-1)*0.7); f.rotation.z = Math.sin(t*5.2+i)*0.08; });
 
-    oracleGroup.position.y = Math.sin(t*0.85)*0.035;
-    eyeMat.opacity = 0.55 + Math.sin(t*1.9)*0.22;
-    eyeGroup.position.x = THREE.MathUtils.lerp(eyeGroup.position.x, hoveredCard ? THREE.MathUtils.clamp(hoveredCard.root.position.x*0.015, -0.07, 0.07) : 0, dt*3);
+    // Kneeling Oracle idle breathing, scrying orb, staff charms & cursor/card eye tracking
+    const breath = Math.sin(t * 1.45);
+    oracleUpperBody.position.y = 1.12 + breath * 0.012;
+    oracleUpperBody.rotation.x = breath * 0.018;
+    oracleHoodGroup.rotation.x = 0.18 + breath * 0.022;
+
+    oracleScryingGroup.position.y = 1.07 + Math.sin(t * 2.0) * 0.028;
+    oracleOrbCore.rotation.y += dt * 0.55;
+    oracleOrbCore.rotation.x += dt * 0.32;
+    oracleMeridian1.rotation.z += dt * 0.42;
+    oracleMeridian1.rotation.y += dt * 0.28;
+    oracleMeridian2.rotation.z -= dt * 0.36;
+    oracleMeridian2.rotation.x += dt * 0.22;
+
+    oracleCharmPivots.forEach(piv => {
+      piv.rotation.z = Math.sin(t * 1.9 + piv.userData.phase) * 0.12;
+    });
+
+    eyeMat.opacity = 0.65 + Math.sin(t * 1.9) * 0.24;
+    const movingCard = cardEntities.find(c => c.anim || c.flipAnim);
+    const eyeTargetX = movingCard
+      ? THREE.MathUtils.clamp(movingCard.root.position.x * 0.005, -0.018, 0.018)
+      : (inspectState.active && inspectState.source === 'table')
+        ? -0.012
+        : THREE.MathUtils.clamp(parallax.x * 0.015, -0.015, 0.015);
+    const eyeTargetY = 0.145 + (movingCard ? -0.012 : THREE.MathUtils.clamp(parallax.y * 0.014, -0.016, 0.012));
+    eyeGroup.position.x = THREE.MathUtils.lerp(eyeGroup.position.x, eyeTargetX, dt * 6);
+    eyeGroup.position.y = THREE.MathUtils.lerp(eyeGroup.position.y, eyeTargetY, dt * 6);
 
     const da = dustGeo.attributes.position;
     for (let i = 0; i < dustCount; i++) { let y = da.getY(i) + dustSpd[i]*dt; if (y > 6.8) y = 0.2; da.setY(i, y); da.setX(i, da.getX(i) + Math.sin(t*0.4+i)*0.0022); }
@@ -1344,7 +1956,123 @@
       if (!o) { r.material.color.setHex(0xd9b46b); r.material.opacity = phase==='select' ? 0.16+Math.sin(t*2+i)*0.05 : 0.06; }
       else if (!o.revealed) { r.material.color.setHex(0xf4d898); r.material.opacity = phase==='reveal' ? 0.48+Math.sin(t*3.8+i)*0.22 : 0.28; }
       else { r.material.color.setHex(0x8fd6f2); r.material.opacity = 0.42; }
+      r.scale.setScalar(1);
     });
+
+    const calm = (phase !== 'select' || focusedCard);
+    ambientState.retreat = THREE.MathUtils.lerp(ambientState.retreat, calm ? 1 : 0, Math.min(1, dt * 2.4));
+    if (ambientState.mode === 'gather' || ambientState.mode === 'explode') {
+      ambientState.t += dt;
+    }
+    for (let i = 0; i < ambientCards.length; i++) {
+      const ac = ambientCards[i];
+      if (ambientState.mode === 'gather') {
+        const p = Math.min(1, ambientState.t / ambientState.dur);
+        const e = easeInOutCubic(p);
+        const sp = ac.startPos || ac.group.position;
+        ac.group.position.set(
+          THREE.MathUtils.lerp(sp.x, 0, e),
+          THREE.MathUtils.lerp(sp.y, 0.45 + i * 0.058, e) + Math.sin(p * Math.PI) * 0.85,
+          THREE.MathUtils.lerp(sp.z, -1.25, e)
+        );
+        ac.group.rotation.y += dt * 4.5;
+        ac.group.visible = true;
+      } else if (ambientState.mode === 'explode') {
+        const p = Math.min(1, ambientState.t / ambientState.dur);
+        const swirlEnd = 0.55;
+        let tx, ty, tz;
+        if (ambientState.formation === 'halo') {
+          const ha = (i / ambientCards.length) * Math.PI * 2 + t * 0.22;
+          tx = Math.cos(ha) * 2.65; tz = -5.75 + Math.sin(ha) * 2.65; ty = 2.05 + Math.sin(ha) * 0.45;
+        } else if (ambientState.formation === 'stack') {
+          tx = 2.65 + (ac.stackOffX || 0); tz = -4.25 + (ac.stackOffZ || 0); ty = CARD_T * 0.5 + 0.008 + i * (CARD_T + 0.004);
+        } else {
+          tx = Math.sin(ac.angle) * ac.radiusX;
+          ty = ac.baseY + Math.sin(t * 0.55 + ac.bobPhase) * 0.45;
+          tz = -4.8 + Math.cos(ac.angle) * ac.radiusZ;
+        }
+        if (p < swirlEnd) {
+          // Join the EXACT same central swirl as the table cards before peeling off
+          const sp = p / swirlEnd;
+          const env = Math.sin(sp * Math.PI);
+          const side = i % 2 === 0 ? 1 : -1;
+          const phaseOff = (i / ambientCards.length) * Math.PI * 2 + 0.35;
+          const orbit = phaseOff + sp * Math.PI * 2.8 * side;
+          ac.group.position.set(
+            Math.sin(orbit) * 1.45 * env,
+            0.45 + i * 0.058 + Math.sin(sp * Math.PI * 2 + phaseOff) * 0.32 * env + 0.55 * env,
+            -1.25 + Math.cos(orbit) * 0.58 * env
+          );
+          ac.group.rotation.y = Math.sin(sp * Math.PI * 2) * 0.45 * side;
+          ac.group.rotation.z = Math.sin(orbit) * 0.14 * env;
+        } else {
+          const ep = (p - swirlEnd) / (1 - swirlEnd);
+          const e = easeInOutCubic(ep);
+          ac.group.position.set(
+            THREE.MathUtils.lerp(0, tx, e),
+            THREE.MathUtils.lerp(0.45 + i * 0.058, ty, e) + Math.sin(ep * Math.PI) * 1.0,
+            THREE.MathUtils.lerp(-1.25, tz, e)
+          );
+          ac.group.rotation.y = ac.angle + Math.PI * 0.5 + (1 - e) * Math.PI * 2;
+        }
+        ac.group.visible = true;
+        if (p >= 1 && i === ambientCards.length - 1) ambientState.mode = 'orbit';
+      } else {
+        ac.angle += dt * ac.speed * (1 - ambientState.retreat);
+        let tx, ty, tz, rx = Math.sin(t * ac.spinX + ac.bobPhase) * 0.35, ry = ac.angle + Math.PI * 0.5, rz = Math.cos(t * ac.spinZ + ac.bobPhase) * 0.25;
+        if (ambientState.formation === 'halo') {
+          const ha = (i / ambientCards.length) * Math.PI * 2 + t * 0.22;
+          const hr = 2.65 + Math.sin(t * 0.65 + ac.bobPhase) * 0.08;
+          // Tilted horizontal Saturn-ring orbit circling around the Oracle
+          tx = Math.cos(ha) * hr;
+          tz = -5.75 + Math.sin(ha) * hr;
+          ty = 2.05 + Math.sin(ha) * 0.45 + Math.sin(t * 0.8 + ac.bobPhase) * 0.12;
+          // Face radially outward around the orbit
+          rx = Math.PI * 0.5 + 0.14;
+          ry = -ha + Math.PI * 0.5;
+          rz = 0;
+        } else if (ambientState.formation === 'stack') {
+          if (ac.stackOffX === undefined) {
+            ac.stackOffX = (Math.random() - 0.5) * 0.14;
+            ac.stackOffZ = (Math.random() - 0.5) * 0.14;
+            ac.stackYaw = (Math.random() - 0.5) * 0.28;
+          }
+          tx = 2.65 + ac.stackOffX;
+          ty = CARD_T * 0.5 + 0.008 + i * (CARD_T + 0.004);
+          tz = -4.25 + ac.stackOffZ;
+          rx = 0;
+          ry = ac.stackYaw;
+          rz = 0;
+        } else {
+          const rBoost = ambientState.retreat * 5.5;
+          tx = Math.sin(ac.angle) * (ac.radiusX + rBoost);
+          ty = ac.baseY + Math.sin(t * 0.55 + ac.bobPhase) * 0.45 * (1 - ambientState.retreat) + ambientState.retreat * 2.5;
+          tz = -4.8 - ambientState.retreat * 6.0 + Math.cos(ac.angle) * (ac.radiusZ + rBoost * 0.5);
+        }
+        ac.group.position.x = THREE.MathUtils.lerp(ac.group.position.x, tx, Math.min(1, dt * 4.5));
+        ac.group.position.y = THREE.MathUtils.lerp(ac.group.position.y, ty, Math.min(1, dt * 4.5));
+        ac.group.position.z = THREE.MathUtils.lerp(ac.group.position.z, tz, Math.min(1, dt * 4.5));
+        const isStack = ambientState.formation === 'stack';
+        if (!isStack && (ac.spinBoostX || ac.spinBoostY || ac.spinBoostZ)) {
+          ac.spinAngleX = (ac.spinAngleX || 0) + (ac.spinBoostX || 0) * dt;
+          ac.spinAngleY = (ac.spinAngleY || 0) + (ac.spinBoostY || 0) * dt;
+          ac.spinAngleZ = (ac.spinAngleZ || 0) + (ac.spinBoostZ || 0) * dt;
+          const decay = Math.max(0, 1 - dt * 2.4);
+          ac.spinBoostX = Math.abs(ac.spinBoostX || 0) > 0.05 ? ac.spinBoostX * decay : 0;
+          ac.spinBoostY = Math.abs(ac.spinBoostY || 0) > 0.05 ? ac.spinBoostY * decay : 0;
+          ac.spinBoostZ = Math.abs(ac.spinBoostZ || 0) > 0.05 ? ac.spinBoostZ * decay : 0;
+        }
+        const addX = isStack ? 0 : (ac.spinAngleX || 0);
+        const addY = isStack ? 0 : (ac.spinAngleY || 0);
+        const addZ = isStack ? 0 : (ac.spinAngleZ || 0);
+        ac.group.rotation.y = THREE.MathUtils.lerp(ac.group.rotation.y, ry + addY, Math.min(1, dt * 6.0));
+        ac.group.rotation.x = THREE.MathUtils.lerp(ac.group.rotation.x, rx + addX, Math.min(1, dt * 6.0));
+        ac.group.rotation.z = THREE.MathUtils.lerp(ac.group.rotation.z, rz + addZ, Math.min(1, dt * 6.0));
+        const targetSc = isStack ? 1.0 : (ambientState.formation === 'halo' ? 0.86 : (ac.baseScale || 0.85));
+        ac.group.scale.setScalar(THREE.MathUtils.lerp(ac.group.scale.x, targetSc, Math.min(1, dt * 6.0)));
+        ac.group.visible = ambientState.retreat < 0.98;
+      }
+    }
 
     cardEntities.forEach(c => {
       if (c.shuffleAnim) {
@@ -1397,8 +2125,15 @@
         c.pivot.rotation.z = THREE.MathUtils.lerp(c.flipAnim.startRotZ, c.flipAnim.endRotZ, e);
         c.pivot.rotation.x = Math.sin(p*Math.PI)*0.24;
         if (p > 0.45 && !c.flipAnim.sound) { c.flipAnim.sound = true; SoundEngine.playRevealChord(c.reversed); }
-        if (p > 0.56 && !c.flipAnim.burst) { c.flipAnim.burst = true; spawnBurst(c.root.position, new THREE.Color(LINEAGE_COLOR[c.data.lineage] || '#e6c16c')); openPanel(); }
-        if (p >= 1) { c.root.position.y = c.flipAnim.baseY; c.pivot.rotation.z = Math.PI; c.pivot.rotation.x = 0; c.flipAnim = null; SoundEngine.playSettle(); }
+        if (p > 0.56 && !c.flipAnim.burst) { c.flipAnim.burst = true; spawnBurst(c.root.position, new THREE.Color(LINEAGE_COLOR[c.data.lineage] || '#e6c16c')); }
+        if (p >= 1) {
+          c.root.position.y = c.flipAnim.baseY; c.pivot.rotation.z = Math.PI; c.pivot.rotation.x = 0; c.flipAnim = null; SoundEngine.playSettle();
+          if (revealLoiterTimer) clearTimeout(revealLoiterTimer);
+          const landedCard = c;
+          revealLoiterTimer = setTimeout(() => {
+            if (focusedCard === landedCard && !panel.classList.contains('open')) focusedCard = null;
+          }, 1100);
+        }
       } else {
         const wh = (hoveredCard === c && (phase==='select' || c.selectedSlot>=0)) ? 0.16 : 0;
         c.hoverLift = THREE.MathUtils.lerp(c.hoverLift, wh, dt*10);
@@ -1410,7 +2145,7 @@
     if (activeFocus) {
       const fx = activeFocus.root.position.x;
       const fz = activeFocus.root.position.z;
-      const fy = activeFocus.root.position.y;
+      const fy = activeFocus.selectedSlot >= 0 ? SLOT_POSITIONS[activeFocus.selectedSlot].y : activeFocus.homePos.y;
       const xBias = (panel.classList.contains('open') && window.innerWidth > 720) ? 0.55 : 0;
       targetCam.set(fx + xBias + parallax.x * 0.14, fy + 2.85, fz + 2.15);
       targetLook.set(fx + xBias, fy + 0.08, fz - 0.08);
@@ -1419,10 +2154,138 @@
       targetLook.copy(BASE_LOOK_AT);
     } else {
       const rp = camera.aspect < 1.35 ? 1.8 : 0;
-      targetCam.set((panel.classList.contains('open') && window.innerWidth>720 ? 1.05 : 0) + parallax.x*0.32, 5.5 + rp*0.55, 5.1 + rp);
-      targetLook.set(panel.classList.contains('open') && window.innerWidth>720 ? 0.85 : 0, 0.4, -1.35);
+      targetCam.set((panel.classList.contains('open') && window.innerWidth>720 ? 1.05 : 0) + parallax.x*0.32, 4.6 + rp*0.45, 6.4 + rp);
+      targetLook.set(panel.classList.contains('open') && window.innerWidth>720 ? 0.85 : 0, 1.25, -2.35);
     }
-    camera.position.lerp(targetCam, dt * (activeFocus ? 3.8 : 2.2)); camera.lookAt(targetLook);
+    const camSpeed = activeFocus ? 2.4 : 1.7;
+    camera.position.lerp(targetCam, Math.min(1, dt * camSpeed));
+    currentLook.lerp(targetLook, Math.min(1, dt * camSpeed));
+    camera.lookAt(currentLook);
+
+    // Render full 3D Gallery Wall & interactive plate pickup
+    if (galleryActive && inspectRenderer && inspectScene) {
+      const desktop = window.innerWidth > 720;
+      // Smooth wall scrolling & subtle setback while inspecting one plate
+      const wallTargetZ = inspectState.active && inspectState.mode === 'open' ? -1.85 : 0;
+      galleryWall.position.z = THREE.MathUtils.lerp(galleryWall.position.z, wallTargetZ, Math.min(1, dt * 6));
+      galleryScroll = THREE.MathUtils.clamp(galleryScroll, 0, galleryMaxScroll);
+      galleryWall.position.y = THREE.MathUtils.lerp(galleryWall.position.y, galleryScroll, Math.min(1, dt * 10));
+
+      for (let i = 0; i < galleryTiles.length; i++) {
+        const gt = galleryTiles[i];
+        if (inspectState.active && inspectState.tile === gt) continue;
+        const isHover = !inspectState.active && hoveredGalleryTile === gt;
+        const flipBack = inspectState.active && inspectState.mode === 'open';
+        const targetZ = isHover ? 0.36 : 0;
+        gt.group.position.x = THREE.MathUtils.lerp(gt.group.position.x, gt.homePos.x, Math.min(1, dt * 10));
+        gt.group.position.y = THREE.MathUtils.lerp(gt.group.position.y, gt.homePos.y, Math.min(1, dt * 10));
+        gt.group.position.z = THREE.MathUtils.lerp(gt.group.position.z, gt.homePos.z + targetZ, Math.min(1, dt * 12));
+        gt.group.rotation.x = THREE.MathUtils.lerp(gt.group.rotation.x, isHover ? galleryPtr.y * 0.14 : 0, Math.min(1, dt * 10));
+        const targetRotY = flipBack ? Math.PI : (isHover ? -galleryPtr.x * 0.16 : 0);
+        gt.group.rotation.y = THREE.MathUtils.lerp(gt.group.rotation.y, targetRotY, Math.min(1, dt * (flipBack ? 5.5 : 10)));
+        gt.group.rotation.z = THREE.MathUtils.lerp(gt.group.rotation.z, 0, Math.min(1, dt * 10));
+        gt.group.scale.setScalar(THREE.MathUtils.lerp(gt.group.scale.x, isHover ? 1.07 : 1.0, Math.min(1, dt * 12)));
+      }
+
+      if (inspectState.active && inspectState.tile) {
+        inspectState.t += dt;
+        const tile = inspectState.tile;
+        const isTable = inspectState.source === 'table';
+        const targetPos = new THREE.Vector3(desktop ? -0.78 : 0, desktop ? -0.10 : 0.72, 4.15);
+        const targetScale = desktop ? 1.72 : 1.42;
+        const startScale = isTable ? inspectState.startScale : 1.0;
+        const startRotX = isTable ? inspectState.startRotX : 0;
+        const cardRotZ = isTable && inspectState.reversed ? Math.PI : 0;
+        const homeWorld = isTable
+          ? inspectState.startWorld.clone()
+          : new THREE.Vector3(
+              tile.homePos.x,
+              tile.homePos.y + galleryWall.position.y,
+              tile.homePos.z + galleryWall.position.z
+            );
+        const tSec = inspectState.t;
+
+        if (inspectState.mode === 'open') {
+          const pickP = Math.min(1, tSec / 0.48);
+          const pickE = easeInOutCubic(pickP);
+          const trayP = Math.min(1, Math.max(0, (tSec - 0.22) / 0.36));
+          const trayE = easeInOutCubic(trayP);
+          const settleP = Math.min(1, Math.max(0, (tSec - 0.54) / 0.24));
+          const settleE = easeInOutCubic(settleP);
+
+          const flyX = THREE.MathUtils.lerp(inspectState.startWorld.x, targetPos.x, pickE);
+          const flyY = THREE.MathUtils.lerp(inspectState.startWorld.y, targetPos.y, pickE) + Math.sin(pickP * Math.PI) * 0.42;
+          const hoverZ = THREE.MathUtils.lerp(inspectState.startWorld.z, targetPos.z + 0.42, pickE);
+          const flyZ = THREE.MathUtils.lerp(hoverZ, targetPos.z + 0.08, settleE);
+
+          tile.group.position.set(flyX, flyY, flyZ);
+          tile.group.scale.setScalar(THREE.MathUtils.lerp(startScale, targetScale, pickE));
+
+          const tiltX = galleryPtr.y * 0.14 * settleE;
+          const tiltY = -galleryPtr.x * 0.22 * settleE;
+          tile.group.rotation.set(
+            THREE.MathUtils.lerp(startRotX, 0, pickE) + (isTable ? 0 : Math.sin(pickP * Math.PI) * 0.16 * (1 - settleE)) + tiltX,
+            tiltY,
+            cardRotZ
+          );
+
+          inspectTray.position.set(
+            targetPos.x,
+            THREE.MathUtils.lerp(targetPos.y - 4.2, targetPos.y, trayE),
+            targetPos.z - 0.02
+          );
+          inspectTray.scale.setScalar(targetScale);
+          inspectTray.rotation.set(tiltX * 0.5, tiltY * 0.5, 0);
+          inspectTray.visible = trayP > 0.01;
+
+          if (settleP >= 1 && !inspectState.settled) {
+            inspectState.settled = true;
+            SoundEngine.playSettle();
+            lightbox.classList.add('text-visible');
+          }
+        } else if (inspectState.mode === 'close') {
+          const cp = Math.min(1, tSec / 0.38);
+          const ce = easeInOutCubic(cp);
+          tile.group.position.set(
+            THREE.MathUtils.lerp(targetPos.x, homeWorld.x, ce),
+            THREE.MathUtils.lerp(targetPos.y, homeWorld.y, ce) + Math.sin(cp * Math.PI) * 0.28,
+            THREE.MathUtils.lerp(targetPos.z + 0.08, homeWorld.z, ce)
+          );
+          tile.group.scale.setScalar(THREE.MathUtils.lerp(targetScale, startScale, ce));
+          tile.group.rotation.set(THREE.MathUtils.lerp(0, startRotX, ce), 0, cardRotZ);
+          inspectTray.position.set(targetPos.x, THREE.MathUtils.lerp(targetPos.y, targetPos.y - 4.4, ce), targetPos.z - 0.02);
+          if (cp >= 1) {
+            if (isTable) {
+              if (inspectedTableCard) {
+                inspectedTableCard.root.visible = true;
+                inspectedTableCard = null;
+              }
+              inspectTray.visible = false;
+              inspectState.active = false;
+              inspectState.tile = null;
+              lightbox.classList.remove('open', 'text-visible');
+              galleryOverlay.classList.remove('inspecting');
+              galleryActive = false;
+              galleryWall.visible = true;
+              inspectCanvas.classList.remove('active');
+              clearGalleryTiles();
+            } else {
+              inspectScene.attach(tile.group);
+              galleryWall.attach(tile.group);
+              tile.group.position.copy(tile.homePos);
+              tile.group.rotation.set(0, 0, 0);
+              tile.group.scale.setScalar(1);
+              inspectTray.visible = false;
+              inspectState.active = false;
+              inspectState.tile = null;
+              lightbox.classList.remove('open', 'text-visible');
+              galleryOverlay.classList.remove('inspecting');
+            }
+          }
+        }
+      }
+      inspectRenderer.render(inspectScene, inspectCam);
+    }
     renderer.render(scene, camera);
   }
 
@@ -1435,42 +2298,443 @@
   const lightbox = document.getElementById('gallery-lightbox');
   let galleryLineage = 'All';
 
-  function closeLightbox() { lightbox.classList.remove('open'); }
-  function closeGallery() { galleryOverlay.classList.remove('open'); galleryOverlay.setAttribute('aria-hidden', 'true'); }
-  function openLightbox(card) {
-    document.getElementById('lb-img').src = frontDataUrlCache.get(card.id) || `./${card.img}`;
-    document.getElementById('lb-img').alt = card.name;
+  // Full 3D WebGL Gallery Wall — every card is a real 3D metallic plate
+  const inspectCanvas = document.getElementById('inspect-canvas');
+  let inspectRenderer = null, inspectScene = null, inspectCam = null;
+  let galleryWall = null, inspectTray = null, galleryTiles = [], galleryHeaders = [], hoveredGalleryTile = null;
+  let gallerySectionScroll = new Map();
+  let inspectEdgeMat = null, inspectHoverEdgeMat = null, inspectBackTex = null;
+  let galleryActive = false, galleryScroll = 0, galleryMaxScroll = 0;
+  const galleryRaycaster = new THREE.Raycaster(), galleryPtr = new THREE.Vector2();
+  const inspectState = {
+    active: false, mode: 'open', t: 0, settled: false, tile: null,
+    startWorld: new THREE.Vector3(), source: 'gallery',
+    startScale: 1.0, startRotX: 0, reversed: false
+  };
+
+  function resizeInspectCanvas() {
+    if (!inspectRenderer || !inspectCam) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    inspectRenderer.setSize(w, h);
+    inspectCam.aspect = w / h;
+    inspectCam.updateProjectionMatrix();
+    layoutGalleryTiles();
+  }
+  window.addEventListener('resize', resizeInspectCanvas);
+
+  function initInspectStage() {
+    if (inspectRenderer) return;
+    inspectRenderer = new THREE.WebGLRenderer({ canvas: inspectCanvas, alpha: true, antialias: true });
+    inspectRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    inspectRenderer.outputEncoding = THREE.sRGBEncoding;
+    inspectRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    inspectRenderer.toneMappingExposure = 0.88;
+
+    inspectScene = new THREE.Scene();
+    inspectScene.environment = createEnvMap(inspectRenderer);
+    inspectEdgeMat = new THREE.MeshStandardMaterial({ color: 0xdcb466, metalness: 0.95, roughness: 0.2 });
+    inspectHoverEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0x6b4b12, emissiveIntensity: 0.65, metalness: 0.96, roughness: 0.14 });
+    inspectBackTex = createOrnateCardBackTexture();
+    inspectCam = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 40);
+    inspectCam.position.set(0, 0, 8.6);
+    inspectScene.add(new THREE.AmbientLight(0xfff2dc, 0.58));
+    const keyL = new THREE.DirectionalLight(0xffe7b8, 1.05); keyL.position.set(3.5, 4.5, 7.5); inspectScene.add(keyL);
+    const rimL = new THREE.DirectionalLight(0x9ac8ff, 0.42); rimL.position.set(-4.0, -2.0, 5.0); inspectScene.add(rimL);
+
+    galleryWall = new THREE.Group();
+    inspectScene.add(galleryWall);
+
+    // Real 3D obsidian & brass pedestal tray that glides in under whichever plate you pick
+    inspectTray = new THREE.Group();
+    const trayBase = new THREE.Mesh(
+      new THREE.BoxGeometry(CARD_W + 0.42, CARD_H + 0.42, 0.075),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0f0d16,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.28,
+        metalness: 0.18,
+        clearcoat: 0.75,
+        clearcoatRoughness: 0.22,
+        envMapIntensity: 1.1
+      })
+    );
+    trayBase.position.z = -0.045;
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xdcb466, metalness: 0.94, roughness: 0.2 });
+    const rimW = 0.045, rimD = 0.11;
+    const rTop = new THREE.Mesh(new THREE.BoxGeometry(CARD_W + 0.46, rimW, rimD), rimMat);
+    rTop.position.set(0, (CARD_H + 0.42) / 2, -0.02);
+    const rBot = rTop.clone(); rBot.position.y = -(CARD_H + 0.42) / 2;
+    const rLeft = new THREE.Mesh(new THREE.BoxGeometry(rimW, CARD_H + 0.46, rimD), rimMat);
+    rLeft.position.set(-(CARD_W + 0.42) / 2, 0, -0.02);
+    const rRight = rLeft.clone(); rRight.position.x = (CARD_W + 0.42) / 2;
+    inspectTray.add(trayBase, rTop, rBot, rLeft, rRight);
+    inspectTray.visible = false;
+    inspectScene.add(inspectTray);
+
+    inspectCanvas.addEventListener('wheel', e => {
+      if (!galleryActive || inspectState.active) return;
+      e.preventDefault();
+      galleryScroll = THREE.MathUtils.clamp(galleryScroll + e.deltaY * 0.0085, 0, galleryMaxScroll);
+    }, { passive: false });
+
+    inspectCanvas.addEventListener('pointermove', e => {
+      const r = inspectCanvas.getBoundingClientRect();
+      galleryPtr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      galleryPtr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      if (!galleryActive || inspectState.active) return;
+      galleryRaycaster.setFromCamera(galleryPtr, inspectCam);
+      const hits = galleryRaycaster.intersectObjects(galleryTiles.map(t => t.slab), false);
+      const hit = hits.length ? hits[0].object.userData.tile : null;
+      if (hit !== hoveredGalleryTile) {
+        if (hoveredGalleryTile) hoveredGalleryTile.slab.material = inspectEdgeMat;
+        hoveredGalleryTile = hit;
+        if (hoveredGalleryTile) {
+          hoveredGalleryTile.slab.material = inspectHoverEdgeMat;
+          SoundEngine.playHover();
+          inspectCanvas.style.cursor = 'pointer';
+        } else {
+          inspectCanvas.style.cursor = 'default';
+        }
+      }
+    });
+
+    inspectCanvas.addEventListener('pointerdown', e => {
+      if (!galleryActive || inspectState.active) return;
+      SoundEngine.unlock();
+      const r = inspectCanvas.getBoundingClientRect();
+      galleryPtr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      galleryPtr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      galleryRaycaster.setFromCamera(galleryPtr, inspectCam);
+      const hits = galleryRaycaster.intersectObjects(galleryTiles.map(t => t.slab), false);
+      if (hits.length) openLightbox(hits[0].object.userData.tile);
+    });
+
+    resizeInspectCanvas();
+  }
+
+  function createFamilyHeaderMesh(lineage) {
+    const W = 1024, H = 160;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    const accent = LINEAGE_COLOR[lineage] || '#e6c16c';
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(40, H - 18); ctx.lineTo(W - 40, H - 18); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = accent;
+    ctx.font = '600 44px Cinzel, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(lineage.toUpperCase(), W / 2, 66);
+    ctx.fillStyle = '#d8cebc';
+    ctx.font = 'italic 26px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText(LINEAGE_DESC[lineage] || '', W / 2, 114);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 1.28), mat);
+    return { mesh, tex, mat };
+  }
+
+  function clearGalleryHeaders() {
+    galleryHeaders.forEach(h => {
+      if (h.mesh.parent) h.mesh.parent.remove(h.mesh);
+      h.tex.dispose();
+      h.mat.dispose();
+    });
+    galleryHeaders = [];
+  }
+
+  function layoutGalleryTiles() {
+    if (!galleryTiles.length || !inspectCam) return;
+    clearGalleryHeaders();
+    gallerySectionScroll.clear();
+    const aspect = window.innerWidth / window.innerHeight;
+    const cols = aspect > 1.5 ? 6 : aspect > 1.1 ? 5 : aspect > 0.78 ? 4 : 3;
+    const spacingX = CARD_W + 0.34;
+    const spacingY = CARD_H + 0.38;
+    const startX = -((cols - 1) * spacingX) / 2;
+
+    const groups = [];
+    const byLineage = new Map();
+    galleryTiles.forEach(gt => {
+      const k = gt.card.lineage;
+      if (!byLineage.has(k)) { byLineage.set(k, []); groups.push(k); }
+      byLineage.get(k).push(gt);
+    });
+
+    let cursorY = 1.95;
+    groups.forEach((lineage, gIdx) => {
+      if (gIdx > 0) cursorY -= 0.75;
+      gallerySectionScroll.set(lineage, Math.max(0, 1.95 - cursorY));
+      const hdr = createFamilyHeaderMesh(lineage);
+      hdr.mesh.position.set(0, cursorY + 0.35, -0.05);
+      galleryWall.add(hdr.mesh);
+      galleryHeaders.push(hdr);
+      cursorY -= 1.05;
+
+      const items = byLineage.get(lineage);
+      items.forEach((gt, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        gt.homePos.set(startX + col * spacingX, cursorY - row * spacingY, 0);
+        if (!(inspectState.active && inspectState.tile === gt)) {
+          gt.group.position.copy(gt.homePos);
+        }
+      });
+      const rows = Math.ceil(items.length / cols);
+      cursorY -= rows * spacingY;
+    });
+
+    const totalHeight = 1.95 - cursorY;
+    galleryMaxScroll = Math.max(0, totalHeight - 4.8);
+    galleryScroll = THREE.MathUtils.clamp(galleryScroll, 0, galleryMaxScroll);
+  }
+
+  function clearGalleryTiles() {
+    clearGalleryHeaders();
+    galleryTiles.forEach(gt => {
+      if (gt.group.parent) gt.group.parent.remove(gt.group);
+      if (gt.frontTex) gt.frontTex.dispose();
+      gt.frontMat.dispose();
+    });
+    galleryTiles = [];
+    hoveredGalleryTile = null;
+  }
+
+  function closeLightbox() {
+    if (!inspectState.active || inspectState.mode === 'close') return;
+    lightbox.classList.remove('text-visible');
+    inspectState.mode = 'close';
+    inspectState.t = 0;
+    SoundEngine.playSlide(false);
+  }
+  function closeGallery() {
+    if (inspectState.active) {
+      inspectState.active = false;
+      inspectState.tile = null;
+      if (inspectTray) inspectTray.visible = false;
+      lightbox.classList.remove('open', 'text-visible');
+    }
+    if (inspectedTableCard) {
+      inspectedTableCard.root.visible = true;
+      inspectedTableCard = null;
+    }
+    galleryActive = false;
+    if (galleryWall) galleryWall.visible = true;
+    inspectCanvas.classList.remove('active');
+    galleryOverlay.classList.remove('open', 'inspecting');
+    galleryOverlay.setAttribute('aria-hidden', 'true');
+  }
+  function openLightbox(tile, opts = null) {
+    SoundEngine.unlock();
+    const card = tile.card;
+    const isTable = Boolean(opts && opts.source === 'table');
+    const isRev = Boolean(isTable && opts.reversed);
+
     document.getElementById('lb-lineage').textContent = `${card.num} · ${card.lineage}`;
     document.getElementById('lb-title').textContent = card.name;
     document.getElementById('lb-keywords').innerHTML = card.keywords.map(k => `<span class="keyword-pill">${k}</span>`).join('');
+
+    const ctxEl = document.getElementById('lb-reading-ctx');
+    const upBlock = document.getElementById('lb-upright-block');
+    const revBlock = document.getElementById('lb-reversed-block');
+    const upLabel = document.getElementById('lb-upright-label');
+    const revLabel = document.getElementById('lb-reversed-label');
+    const subEl = document.getElementById('lb-role-sub');
+
     document.getElementById('lb-upright').textContent = card.upright;
     document.getElementById('lb-reversed').textContent = card.reversed;
+
+    if (isTable) {
+      const pos = SPREAD_POSITIONS[opts.slot] || { role: 'Omen', sub: '' };
+      ctxEl.style.display = 'block';
+      ctxEl.innerHTML = `${pos.role} <span class="orientation-badge ${isRev ? 'reversed' : 'upright'}">${isRev ? 'Reversed' : 'Upright'}</span>`;
+      upBlock.style.display = isRev ? 'none' : 'block';
+      revBlock.style.display = isRev ? 'block' : 'none';
+      upLabel.textContent = 'Upright Reading';
+      revLabel.textContent = 'Reversed Reading';
+      subEl.style.display = pos.sub ? 'block' : 'none';
+      subEl.textContent = pos.sub || '';
+      galleryWall.visible = false;
+    } else {
+      ctxEl.style.display = 'none';
+      upBlock.style.display = 'block';
+      revBlock.style.display = 'block';
+      upLabel.textContent = 'Upright';
+      revLabel.textContent = 'Reversed';
+      subEl.style.display = 'none';
+      galleryWall.visible = true;
+    }
+
+    if (isTable && opts.startWorld) {
+      inspectState.startWorld.copy(opts.startWorld);
+      inspectState.startScale = opts.startScale;
+      inspectState.startRotX = opts.startRotX;
+      inspectState.source = 'table';
+      inspectState.reversed = isRev;
+      tile.group.position.copy(opts.startWorld);
+      tile.group.scale.setScalar(opts.startScale);
+      tile.group.rotation.set(opts.startRotX, 0, isRev ? Math.PI : 0);
+    } else {
+      tile.group.getWorldPosition(inspectState.startWorld);
+      inspectScene.attach(tile.group);
+      inspectState.startScale = 1.0;
+      inspectState.startRotX = 0;
+      inspectState.source = 'gallery';
+      inspectState.reversed = false;
+    }
+
+    tile.slab.material = inspectEdgeMat;
+    hoveredGalleryTile = null;
+    inspectCanvas.style.cursor = 'default';
+
+    inspectState.tile = tile;
+    inspectState.active = true;
+    inspectState.mode = 'open';
+    inspectState.t = 0;
+    inspectState.settled = false;
+    inspectTray.visible = false;
+
+    if (!isTable) galleryOverlay.classList.add('inspecting');
+    lightbox.classList.remove('text-visible');
     lightbox.classList.add('open');
+    SoundEngine.playSlide(true);
+  }
+  let inspectedTableCard = null;
+  function inspectTableCard(tableCard) {
+    if (inspectState.active) return;
+    SoundEngine.unlock();
+    initInspectStage();
+    if (inspectedTableCard) inspectedTableCard.root.visible = true;
+
+    // Project exact table card position, apparent scale & tilt into inspectCam space
+    camera.updateMatrixWorld();
+    tableCard.root.updateMatrixWorld();
+    inspectCam.updateMatrixWorld();
+    const tableWorldPos = new THREE.Vector3();
+    tableCard.root.getWorldPosition(tableWorldPos);
+    const ndc = tableWorldPos.clone().project(camera);
+    const startZ = 2.6;
+    const dInspect = inspectCam.position.z - startZ;
+    const halfH = dInspect * Math.tan(THREE.MathUtils.degToRad(inspectCam.fov * 0.5));
+    const halfW = halfH * inspectCam.aspect;
+    const startWorld = new THREE.Vector3(ndc.x * halfW, ndc.y * halfH, startZ);
+    const dMain = camera.position.distanceTo(tableWorldPos);
+    const startScale = dInspect / Math.max(0.5, dMain);
+
+    const toCam = camera.position.clone().sub(tableWorldPos).normalize();
+    const elev = Math.asin(THREE.MathUtils.clamp(toCam.y, -1, 1));
+    const startRotX = -(Math.PI * 0.5 - elev);
+
+    const card = tableCard.data;
+    galleryActive = true;
+    galleryWall.visible = false;
+    clearGalleryTiles();
+
+    const slabGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
+    const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.025, CARD_H - 0.025);
+    const backMat = new THREE.MeshStandardMaterial({ map: inspectBackTex, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.15 });
+    const group = new THREE.Group();
+    const slab = new THREE.Mesh(slabGeo, inspectEdgeMat);
+
+    // Synchronously reuse the exact table card's rendered canvas — zero delay, zero wrong card
+    const tex = new THREE.CanvasTexture(tableCard.frontTex.image);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    const frontMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.38 });
+    const front = new THREE.Mesh(faceGeo, frontMat); front.position.z = CARD_T / 2 + 0.002;
+    const back = new THREE.Mesh(faceGeo, backMat); back.position.z = -CARD_T / 2 - 0.002; back.rotation.y = Math.PI;
+    group.add(slab, front, back);
+    inspectScene.add(group);
+
+    const tile = { card, group, slab, frontMat, frontTex: tex, homePos: startWorld.clone() };
+    galleryTiles.push(tile);
+
+    inspectedTableCard = tableCard;
+    inspectCanvas.classList.add('active');
+    openLightbox(tile, {
+      source: 'table',
+      reversed: Boolean(tableCard.reversed),
+      slot: tableCard.selectedSlot,
+      startWorld,
+      startScale,
+      startRotX
+    });
+    // Render frame 0 immediately on inspectCanvas before hiding the table card — zero blink
+    inspectRenderer.render(inspectScene, inspectCam);
+    tableCard.root.visible = false;
   }
   function renderGallery() {
-    const lineages = ['All', ...Object.keys(LINEAGE_COLOR)];
+    initInspectStage();
+    const lineages = Object.keys(LINEAGE_COLOR);
+    if (!lineages.includes(galleryLineage)) galleryLineage = lineages[0];
     galleryFilters.innerHTML = lineages.map(l => `<button class="filter-pill ${galleryLineage===l?'active':''}" data-lineage="${l}">${l}</button>`).join('');
     galleryFilters.querySelectorAll('.filter-pill').forEach(btn => {
-      btn.addEventListener('click', () => { galleryLineage = btn.dataset.lineage; renderGallery(); });
-    });
-    const list = galleryLineage === 'All' ? HYBRID_DECK : HYBRID_DECK.filter(c => c.lineage === galleryLineage);
-    galleryGrid.innerHTML = list.map(c => `
-      <div class="gallery-card" data-cid="${c.id}">
-        <img src="./${c.img}" loading="lazy" alt="${c.name}" />
-        <div class="gallery-card-meta">
-          <div class="gallery-card-num">${c.num} &middot; ${c.lineage.split(' ')[0]}</div>
-          <div class="gallery-card-name">${c.name}</div>
-        </div>
-      </div>`).join('');
-    galleryGrid.querySelectorAll('.gallery-card').forEach(el => {
-      el.addEventListener('click', () => {
-        const card = HYBRID_DECK.find(c => c.id === el.dataset.cid);
-        if (card) openLightbox(card);
+      btn.addEventListener('click', () => {
+        const lin = btn.dataset.lineage;
+        galleryLineage = lin;
+        galleryFilters.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === btn));
+        if (inspectState.active) closeLightbox();
+        if (gallerySectionScroll.has(lin)) galleryScroll = THREE.MathUtils.clamp(gallerySectionScroll.get(lin), 0, galleryMaxScroll);
       });
     });
+
+    if (inspectState.active) closeLightbox();
+    clearGalleryTiles();
+    galleryScroll = 0;
+
+    const list = HYBRID_DECK;
+    const slabGeo = new THREE.BoxGeometry(CARD_W, CARD_H, CARD_T);
+    const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.025, CARD_H - 0.025);
+    const backMat = new THREE.MeshStandardMaterial({ map: inspectBackTex, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.15 });
+
+    list.forEach(card => {
+      const group = new THREE.Group();
+      const slab = new THREE.Mesh(slabGeo, inspectEdgeMat);
+      const frontMat = new THREE.MeshStandardMaterial({ color: 0x1a1522, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.38 });
+      const front = new THREE.Mesh(faceGeo, frontMat);
+      front.position.z = CARD_T / 2 + 0.002;
+      const back = new THREE.Mesh(faceGeo, backMat);
+      back.position.z = -CARD_T / 2 - 0.002;
+      back.rotation.y = Math.PI;
+      group.add(slab, front, back);
+
+      const tile = { card, group, slab, frontMat, frontTex: null, homePos: new THREE.Vector3() };
+      slab.userData.tile = tile;
+      galleryWall.add(group);
+      galleryTiles.push(tile);
+
+      loadPainting(card.img).then(painting => {
+        if (!galleryTiles.includes(tile)) return;
+        const tex = createCardFrontTexture(card, painting);
+        tile.frontTex = tex;
+        frontMat.color.setHex(0xffffff);
+        frontMat.map = tex;
+        frontMat.needsUpdate = true;
+      });
+    });
+
+    layoutGalleryTiles();
   }
   document.getElementById('btn-gallery').addEventListener('click', () => {
+    if (inspectedTableCard) {
+      inspectedTableCard.root.visible = true;
+      inspectedTableCard = null;
+    }
+    if (inspectState.active && inspectState.source === 'table') {
+      inspectState.active = false;
+      inspectState.tile = null;
+      if (inspectTray) inspectTray.visible = false;
+      lightbox.classList.remove('open', 'text-visible');
+    }
+    galleryActive = true;
+    if (galleryWall) galleryWall.visible = true;
     renderGallery();
+    inspectCanvas.classList.add('active');
     galleryOverlay.classList.add('open');
     galleryOverlay.setAttribute('aria-hidden', 'false');
   });
@@ -1478,9 +2742,25 @@
   document.getElementById('btn-close-lightbox').addEventListener('click', closeLightbox);
   lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
 
+  const btnAudioMenu = document.getElementById('btn-audio-menu');
+  const audioPopover = document.getElementById('audio-popover');
+  if (btnAudioMenu && audioPopover) {
+    btnAudioMenu.addEventListener('click', e => {
+      e.stopPropagation();
+      audioPopover.style.display = audioPopover.style.display === 'flex' ? 'none' : 'flex';
+    });
+    document.addEventListener('click', e => {
+      if (!audioPopover.contains(e.target) && e.target !== btnAudioMenu) audioPopover.style.display = 'none';
+    });
+    document.getElementById('vol-master').addEventListener('input', e => SoundEngine.setVolumes(Number(e.target.value) / 100, null, null));
+    document.getElementById('vol-wind').addEventListener('input', e => SoundEngine.setVolumes(null, (Number(e.target.value) / 100) * 0.1, null));
+    document.getElementById('vol-chime').addEventListener('input', e => SoundEngine.setVolumes(null, null, Number(e.target.value) / 100));
+  }
+
   window.addEventListener('load', async () => {
     onResize();
     sharedBackTex = createOrnateCardBackTexture();
+    initAmbientCards();
     await dealNewArc();
     animate();
     setTimeout(() => document.getElementById('loading-veil').classList.add('hidden'), 300);
