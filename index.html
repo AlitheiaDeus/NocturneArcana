@@ -1746,7 +1746,7 @@
           return;
         }
       }
-      if (nearestOracle) {
+      if (nearestOracle && phase === 'select') {
         const order = ['orbit', 'halo', 'stack'];
         const next = order[(order.indexOf(ambientState.formation) + 1) % order.length];
         ambientState.formation = next;
