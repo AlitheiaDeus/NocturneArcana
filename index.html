@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308060d'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23d9b46b' stroke-width='3'/%3E%3Ccircle cx='37' cy='29' r='14' fill='%2308060d'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23f4d898'/%3E%3C/svg%3E" />
+<title>Nocturne Arcana — 48 Unique Painted Metal Plates</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --obsidian: #060509;
+    --panel: rgba(11, 9, 16, 0.80);
+    --panel-strong: rgba(10, 8, 15, 0.92);
+    --gold: #d9b46b;
+    --gold-bright: #f4d898;
+    --gold-line: rgba(217, 180, 107, 0.34);
+    --text: #f3ece0;
+    --muted: #b5a995;
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-ui: 'Inter', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--obsidian);
+    color: var(--text);
+    font-family: var(--font-ui);
+    user-select: none;
+  }
+
+  #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; cursor: default; }
+
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 44%, transparent 48%, rgba(3, 2, 6, 0.65) 100%);
+    z-index: 2;
+  }
+
+  .hud-top {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; pointer-events: none; z-index: 10;
+  }
+  .brand-plate { pointer-events: auto; display: flex; flex-direction: column; gap: 2px; }
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: clamp(16px, 2.2vw, 22px);
+    font-weight: 600; letter-spacing: 0.16em;
+    color: var(--gold-bright);
+    text-shadow: 0 2px 14px rgba(0,0,0,0.85), 0 0 24px rgba(217,180,107,0.22);
+    text-transform: uppercase;
+  }
+  .brand-sub { font-family: var(--font-serif); font-style: italic; font-size: 13px; color: var(--muted); }
+
+  .hud-controls { pointer-events: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+    border-radius: 999px; background: var(--panel); border: 1px solid var(--gold-line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 11px; letter-spacing: 0.06em; color: var(--text);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .chip-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold-bright); font-size: 11px; }
+  .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+  .btn {
+    appearance: none; border: 1px solid var(--gold-line); background: var(--panel); color: var(--text);
+    font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--gold-bright); background: rgba(34,27,42,0.88);
+    box-shadow: 0 0 18px rgba(217,180,107,0.24); transform: translateY(-1px);
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(168,127,56,0.92), rgba(108,76,32,0.92));
+    border-color: rgba(244,216,152,0.72); color: #fff8ea;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.55), 0 0 22px rgba(217,180,107,0.25);
+    padding: 11px 22px; font-size: 12px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(196,151,70,0.96), rgba(128,92,38,0.96));
+    box-shadow: 0 6px 28px rgba(0,0,0,0.65), 0 0 32px rgba(244,216,152,0.4);
+  }
+
+  .hud-bottom {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 20px 14px; pointer-events: none; z-index: 10;
+  }
+  .whisper-bar {
+    font-family: var(--font-serif); font-style: italic; font-size: clamp(14px, 1.8vw, 17px);
+    color: rgba(244,232,206,0.92); text-shadow: 0 2px 14px rgba(0,0,0,0.95);
+    text-align: center; letter-spacing: 0.03em; min-height: 22px;
+  }
+  .action-dock {
+    pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 10px;
+    flex-wrap: wrap; padding: 8px 12px; border-radius: 999px;
+    background: rgba(9,7,13,0.74); border: 1px solid rgba(217,180,107,0.24);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+  }
+  .slot-pips { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 4px; }
+  .slot-pip {
+    width: 9px; height: 14px; border-radius: 2px;
+    border: 1px solid rgba(217,180,107,0.45); background: rgba(217,180,107,0.06);
+    transition: all 0.3s ease;
+  }
+  .slot-pip.filled { background: linear-gradient(180deg, #f4d898, #b38840); border-color: #fff2cc; box-shadow: 0 0 10px rgba(244,216,152,0.55); }
+  .slot-pip.revealed { background: linear-gradient(180deg, #98e0f4, #4d8aa8); border-color: #d6f7ff; box-shadow: 0 0 10px rgba(152,224,244,0.6); }
+
+  .reading-panel {
+    position: fixed; right: 20px; top: 82px; bottom: 92px;
+    width: min(390px, calc(100vw - 40px));
+    background: var(--panel-strong); border: 1px solid var(--gold-line); border-radius: 18px;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,240,200,0.14);
+    z-index: 20; display: flex; flex-direction: column; overflow: hidden;
+    transform: translateX(calc(100% + 40px)); opacity: 0; pointer-events: none;
+    transition: transform 0.45s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease;
+  }
+  .reading-panel.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .panel-header { padding: 14px 16px 12px; border-bottom: 1px solid rgba(217,180,107,0.2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .panel-tabs { display: flex; gap: 6px; }
+  .panel-tab {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .panel-tab.active { color: var(--gold-bright); border-color: var(--gold-line); background: rgba(217,180,107,0.1); }
+  .panel-close {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(217,180,107,0.25);
+    background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; display: grid; place-items: center;
+  }
+  .panel-close:hover { color: var(--gold-bright); border-color: var(--gold-bright); }
+  .panel-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .panel-body::-webkit-scrollbar { width: 5px; }
+  .panel-body::-webkit-scrollbar-thumb { background: rgba(217,180,107,0.28); border-radius: 99px; }
+
+  .card-preview-frame {
+    width: 196px; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; margin: 0 auto;
+    border: 1px solid rgba(244,216,152,0.55);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.78), 0 0 28px rgba(217,180,107,0.18);
+    background: #0a090e;
+  }
+  .card-preview-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-preview-frame img.reversed { transform: rotate(180deg); }
+
+  .card-meta-lineage { text-align: center; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
+  .card-meta-title { text-align: center; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: 0.06em; color: var(--gold-bright); margin-top: -6px; }
+  .card-meta-pos { text-align: center; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+  .orientation-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-left: 6px; }
+  .orientation-badge.upright { background: rgba(217,180,107,0.16); color: var(--gold-bright); border: 1px solid rgba(217,180,107,0.42); }
+  .orientation-badge.reversed { background: rgba(201,111,123,0.16); color: #f0a8b2; border: 1px solid rgba(201,111,123,0.42); }
+
+  .keyword-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .keyword-pill { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.04); border: 1px solid rgba(217,180,107,0.22); color: #dfd4be; }
+  .reading-prose { font-family: var(--font-serif); font-size: 16px; line-height: 1.6; color: #ece4d5; text-align: center; }
+
+  .spread-item {
+    display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center;
+    padding: 9px; border-radius: 10px; background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(217,180,107,0.16); cursor: pointer;
+  }
+  .spread-item:hover, .spread-item.active { border-color: var(--gold-bright); background: rgba(217,180,107,0.1); }
+  .spread-thumb { width: 48px; aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; border: 1px solid rgba(217,180,107,0.35); }
+  .spread-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .spread-thumb img.reversed { transform: rotate(180deg); }
+  .spread-pos { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+  .spread-name { font-family: var(--font-display); font-size: 13px; color: var(--text); }
+  .spread-line { font-size: 11px; color: var(--muted); }
+
+  .toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    padding: 8px 16px; border-radius: 999px; background: rgba(14,11,20,0.88);
+    border: 1px solid var(--gold-line); color: var(--gold-bright); font-family: var(--font-serif);
+    font-style: italic; font-size: 14px; opacity: 0; pointer-events: none; transition: all 0.28s ease; z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .loading-veil {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, #14101c 0%, #050408 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    z-index: 100; transition: opacity 0.65s ease, visibility 0.65s ease;
+  }
+  .loading-veil.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loading-sigil { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(217,180,107,0.25); border-top-color: var(--gold-bright); animation: spin 1.15s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: var(--font-display); letter-spacing: 0.22em; font-size: 12px; text-transform: uppercase; color: var(--gold-bright); }
+
+  /* Full 48-Card Gallery Modal */
+  .gallery-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(5, 4, 9, 0.94);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+  .gallery-overlay.open { opacity: 1; pointer-events: auto; }
+  .gallery-top {
+    padding: 18px 24px 12px;
+    border-bottom: 1px solid rgba(217,180,107,0.22);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .gallery-title {
+    font-family: var(--font-display); font-size: 18px; letter-spacing: 0.14em;
+    color: var(--gold-bright); text-transform: uppercase;
+  }
+  .gallery-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-pill {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(217,180,107,0.24);
+    color: var(--muted); font-family: var(--font-display); font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 12px;
+    border-radius: 999px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .filter-pill:hover, .filter-pill.active {
+    color: var(--gold-bright); border-color: var(--gold-bright);
+    background: rgba(217,180,107,0.14);
+  }
+  .gallery-grid {
+    padding: 20px 24px 40px; overflow-y: auto; flex: 1;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px;
+  }
+  .gallery-card {
+    background: rgba(16,13,22,0.85); border: 1px solid rgba(217,180,107,0.22);
+    border-radius: 10px; overflow: hidden; cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    display: flex; flex-direction: column;
+  }
+  .gallery-card:hover {
+    transform: translateY(-4px); border-color: var(--gold-bright);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.7), 0 0 18px rgba(217,180,107,0.2);
+  }
+  .gallery-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #0a090e; }
+  .gallery-card-meta { padding: 8px 10px 10px; text-align: center; }
+  .gallery-card-num { font-size: 9px; letter-spacing: 0.14em; color: var(--gold); text-transform: uppercase; }
+  .gallery-card-name { font-family: var(--font-display); font-size: 12px; color: var(--text); margin-top: 2px; line-height: 1.25; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(3, 2, 6, 0.88);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    display: none; place-items: center; padding: 20px;
+  }
+  .lightbox.open { display: grid; }
+  .lightbox-inner {
+    max-width: 780px; width: 100%;
+    background: rgba(12, 10, 18, 0.96);
+    border: 1px solid var(--gold-line); border-radius: 18px;
+    padding: 24px; display: grid; grid-template-columns: 260px 1fr; gap: 24px;
+    align-items: center; position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.85);
+  }
+  .lightbox-inner img {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 10px;
+    border: 1px solid rgba(244,216,152,0.55); box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+  }
+  .lightbox-info { display: flex; flex-direction: column; gap: 10px; }
+  .lightbox-label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  .lightbox-text { font-family: var(--font-serif); font-size: 16px; line-height: 1.5; color: #ece4d5; }
+  .lightbox-close { position: absolute; top: 14px; right: 14px; }
+  @media (max-width: 680px) {
+    .lightbox-inner { grid-template-columns: 1fr; max-height: 88vh; overflow-y: auto; text-align: center; }
+    .lightbox-inner img { width: 180px; margin: 0 auto; }
+  }
+
+  @media (max-width: 720px) {
+    .hud-top { padding: 12px 14px; }
+    .chip-seed-label { display: none; }
+    .reading-panel { left: 12px; right: 12px; top: auto; bottom: 86px; width: auto; max-height: 52vh; transform: translateY(calc(100% + 100px)); }
+    .reading-panel.open { transform: translateY(0); }
+    .card-preview-frame { width: 112px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-veil" id="loading-veil">
+  <div class="loading-sigil"></div>
+  <div class="loading-text">Gilding 48 Metal Plates</div>
+</div>
+
+<div id="canvas-container"></div>
+<div class="vignette"></div>
+
+<header class="hud-top">
+  <div class="brand-plate">
+    <div class="brand-title">Nocturne Arcana</div>
+    <div class="brand-sub">48 Unique Paintings &middot; 6 Lineages &middot; Metal-Plate Oracle</div>
+  </div>
+  <div class="hud-controls">
+    <div class="chip" title="Deterministic volatile seed locking this arc">
+      <span class="chip-dot"></span>
+      <span class="chip-seed-label">Seed</span>
+      <span class="chip-mono" id="seed-readout">----</span>
+    </div>
+    <button class="btn" id="btn-gallery" title="Browse all 48 unique cards">
+      &#9783; Gallery
+    </button>
+    <button class="btn" id="btn-audio" title="Toggle Sanctuary Audio">
+      <span id="audio-icon">&#9834;</span> <span id="audio-label">Sound Off</span>
+    </button>
+    <button class="btn" id="btn-reseed" title="Generate a fresh volatile seed & redraw the arc">
+      &#8635; Reseed
+    </button>
+  </div>
+</header>
+
+<div class="gallery-overlay" id="gallery-overlay" aria-hidden="true">
+  <div class="gallery-top">
+    <div class="gallery-title">Sanctum Archive &middot; 48 Plates</div>
+    <div class="gallery-filters" id="gallery-filters"></div>
+    <button class="panel-close" id="btn-close-gallery" aria-label="Close gallery">&times;</button>
+  </div>
+  <div class="gallery-grid" id="gallery-grid"></div>
+</div>
+
+<div class="lightbox" id="gallery-lightbox">
+  <div class="lightbox-inner">
+    <button class="panel-close lightbox-close" id="btn-close-lightbox" aria-label="Close preview">&times;</button>
+    <img id="lb-img" src="" alt="" />
+    <div class="lightbox-info">
+      <div class="lightbox-label" id="lb-lineage"></div>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--gold-bright);" id="lb-title"></div>
+      <div class="keyword-row" style="justify-content:flex-start;" id="lb-keywords"></div>
+      <div class="lightbox-label" style="margin-top:6px;">Upright</div>
+      <p class="lightbox-text" id="lb-upright"></p>
+      <div class="lightbox-label" style="color:#f0a8b2;margin-top:6px;">Reversed</div>
+      <p class="lightbox-text" id="lb-reversed"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<aside class="reading-panel" id="reading-panel" aria-live="polite">
+  <div class="panel-header">
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-tab="card" id="tab-card">Plate</button>
+      <button class="panel-tab" data-tab="spread" id="tab-spread">Spread</button>
+    </div>
+    <button class="panel-close" id="btn-close-panel" aria-label="Close panel">&times;</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+
+<footer class="hud-bottom">
+  <div class="whisper-bar" id="whisper-bar">The veiled oracle awaits. Select up to five plates from the outer arc.</div>
+  <div class="action-dock">
+    <div class="slot-pips" id="slot-pips" title="Selected Plates">
+      <span class="slot-pip"></span>
+      <span class="slot-pip"></span>
+      <span class="slot-pip"></span>
+      <span class="slot-pip"></span>
+      <span class="slot-pip"></span>
+    </div>
+    <button class="btn btn-primary" id="btn-main-action" disabled>Select Plates</button>
+    <button class="btn" id="btn-toggle-panel" style="display:none;">Oracle Notes</button>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. VOLATILE NON-REPEATABLE PRNG (crypto -> xoshiro128**)
+     ========================================================================= */
+  function createVolatileSeedWords() {
+    const cw = new Uint32Array(4);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(cw);
+    else for (let i = 0; i < 4; i++) cw[i] = (Math.random() * 0xffffffff) >>> 0;
+    const tp = Math.floor(performance.now() * 1000) >>> 0;
+    const te = (Date.now() & 0xffffffff) >>> 0;
+    const th = Math.floor(Date.now() / 0x100000000) >>> 0;
+    return [
+      (cw[0] ^ tp ^ 0x9e3779b9) >>> 0,
+      (cw[1] ^ te ^ 0x85ebca6b) >>> 0,
+      (cw[2] ^ th ^ 0xc2b2ae35) >>> 0,
+      (cw[3] ^ ((tp << 13) | (tp >>> 19)) ^ 0x27d4eb2f) >>> 0
+    ];
+  }
+
+  function xoshiro128ss(words) {
+    let s0 = words[0] >>> 0, s1 = words[1] >>> 0, s2 = words[2] >>> 0, s3 = words[3] >>> 0;
+    if ((s0 | s1 | s2 | s3) === 0) s0 = 0x6d2b79f5;
+    const rotl = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
+    return {
+      nextUint32() {
+        const res = Math.imul(rotl(Math.imul(s1, 5) >>> 0, 7), 9) >>> 0;
+        const t = (s1 << 9) >>> 0;
+        s2 ^= s0; s3 ^= s1; s1 ^= s2; s0 ^= s3; s2 ^= t;
+        s3 = rotl(s3, 11);
+        return res >>> 0;
+      },
+      nextFloat() { return this.nextUint32() / 4294967296; },
+      int(min, max) { return min + (this.nextUint32() % (max - min + 1)); }
+    };
+  }
+
+  const formatSeedHex = w => w.map(x => x.toString(16).padStart(8, '0').toUpperCase()).join('-').slice(0, 17);
+  function deterministicShuffle(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  /* =========================================================================
+     2. 48 UNIQUE CARDS MAPPED 1-TO-1 TO YOUR GENERATED PNG PAINTINGS
+     ========================================================================= */
+  const LINEAGE_COLOR = {
+    'Arcana Sovereign': '#e6c16c',
+    'Emanation Relics': '#c7d8f7',
+    'Alchemical Plates': '#f0b65e',
+    'Lenormand Sigils': '#9dd4cc',
+    'Elder Runes': '#e0b379',
+    'Wildwood & Fate': '#e3a8c7'
+  };
+
+  const SPREAD_POSITIONS = [
+    { role: 'The Threshold', sub: 'What stands before you now' },
+    { role: 'The Hidden Hand', sub: 'Unseen force shaping the current' },
+    { role: 'The Crucible', sub: 'Central tension or turning point' },
+    { role: 'The Whisper', sub: 'Quiet counsel from the veiled side' },
+    { role: 'The Horizon', sub: 'Emerging arc if you stay this course' }
+  ];
+
+  const HYBRID_DECK = [
+    { id: 'arc_0',  img: '001_a_cloaked_traveller_pausing_at_the_e.png', num: '0',     name: 'The Eclipse Fool',       lineage: 'Arcana Sovereign',  keywords: ['Leap', 'Unwritten', 'Bold Trust'],    upright: 'A bright edge opens beyond familiar ground. Stepping forward without a finished map lets intuition catch the updraft.', reversed: 'Hesitation masquerades as caution, or impulse outruns footing. Pause to check what truly beckons before crossing.' },
+    { id: 'arc_2',  img: '002_a_hooded_veiled_woman_standing_silen.png', num: 'II',    name: 'The Veiled Priestess',   lineage: 'Arcana Sovereign',  keywords: ['Stillness', 'Subtext', 'Knowing'],    upright: 'The answer rests beneath spoken words. Quiet observation reveals the pattern far sooner than direct pursuit.', reversed: 'Second-guessing blurs a clear inner signal. Strip away borrowed opinions and listen to your own pulse.' },
+    { id: 'arc_9',  img: '003_a_bearded_hermit_raising_a_glowing_d.png', num: 'IX',    name: 'The Astral Hermit',      lineage: 'Arcana Sovereign',  keywords: ['Solitude', 'Lantern', 'Distill'],     upright: 'Withdraw for a brief season to refine your aim. A small, honest light illuminates enough for the next step.', reversed: 'Isolation has tipped into stagnation. Share the question aloud with one mind you trust.' },
+    { id: 'arc_10', img: '004_a_towering_ornate_brass_celestial_wh.png', num: 'X',     name: 'The Wheel of Brass',     lineage: 'Arcana Sovereign',  keywords: ['Cycle', 'Pivot', 'Momentum'],         upright: 'Gears long quiet begin to turn in sync. Meet the shifting angle with agility rather than clinging to the old spoke.', reversed: 'Repeating friction signals an overdue adjustment. Step off the loop instead of pushing harder against it.' },
+    { id: 'arc_16', img: '005_a_tall_jagged_stone_spire_cracked_do.png', num: 'XVI',   name: 'The Shattered Spire',    lineage: 'Arcana Sovereign',  keywords: ['Breakthrough', 'Clearing', 'Truth'],  upright: 'A brittle structure cracks so honest foundation can show through. What falls away was already costing too much to hold.', reversed: 'You sense the tremor early. Choose deliberate remodeling now rather than waiting for the lightning strike.' },
+    { id: 'arc_17', img: '006_a_serene_stone_well_in_a_moonlit_cle.png', num: 'XVII',  name: 'The Starlight Well',     lineage: 'Arcana Sovereign',  keywords: ['Renewal', 'Clarity', 'Replenish'],    upright: 'Steady faith returns without fanfare. Pour care into what quietly restores your energy and craft.', reversed: 'Cynicism dims a real glimmer of progress. Tend one small hopeful thread until warmth catches again.' },
+    { id: 'arc_19', img: '007_a_radiant_figure_wearing_a_spiked_so.png', num: 'XIX',   name: 'The Sun Sovereign',      lineage: 'Arcana Sovereign',  keywords: ['Vitality', 'Warmth', 'Visibility'],   upright: 'Momentum clarifies into plain daylight. Step forward cleanly—confidence anchored in substance carries effortlessly.', reversed: 'Burnout or over-extension clouds an otherwise bright win. Lower the flame slightly so the glow endures.' },
+    { id: 'arc_21', img: '008_a_luminous_figure_gently_weaving_shi.png', num: 'XXI',   name: 'The World Loom',         lineage: 'Arcana Sovereign',  keywords: ['Synthesis', 'Closure', 'Arrival'],    upright: 'Disparate threads lock cleanly into tapestry. Honor the finished chapter before threading the next shuttle.', reversed: 'One loose end keeps the pattern from resting flat. Close the small unresolved loop to unlock the next tier.' },
+
+    { id: 'ema_1',  img: '009_a_towering_winged_guardian_forged_fr.png', num: 'E-I',   name: 'Archon of Glass',        lineage: 'Emanation Relics',  keywords: ['Refraction', 'Precision', 'Edge'],    upright: 'Look through the prism rather than at it. Splitting a heavy issue into clean facets makes the right choice obvious.', reversed: 'Fragile perfectionism stalls movement. Accept a clean seam and build onward.' },
+    { id: 'ema_2',  img: '010_an_ethereal_six_winged_figure_surrou.png', num: 'E-II',  name: 'Seraph of Mirrors',      lineage: 'Emanation Relics',  keywords: ['Reflection', 'Echo', 'Truth'],        upright: 'What draws sharp feeling outside you mirrors something unspoken within. Meet the reflection with calm curiosity.', reversed: 'Distorted feedback loops obscure your real standing. Step back from the hall of mirrors.' },
+    { id: 'ema_3',  img: '011_a_circle_of_pale_hooded_choir_spirit.png', num: 'E-III', name: 'Choir of Ash',           lineage: 'Emanation Relics',  keywords: ['Elegy', 'Release', 'Afterglow'],      upright: 'A quiet chorus honors what finished its work. Grief and relief often arrive in the very same breath.', reversed: 'Lingering smoke clouds fresh air. Lay the old ember gently down so the hearth can reset.' },
+    { id: 'ema_4',  img: '012_a_quiet_multi_armed_silhouette_weavi.png', num: 'E-IV',  name: 'Weaver of Void',         lineage: 'Emanation Relics',  keywords: ['Space', 'Potential', 'Silence'],      upright: 'Empty margin holds the whole design together. Protect unscheduled space—something original is forming there.', reversed: 'Fear of emptiness invites clutter. Clear one needless commitment to hear the room again.' },
+    { id: 'ema_5',  img: '013_a_poised_armoured_sentinel_holding_a.png', num: 'E-V',   name: 'Regent of Dawn',         lineage: 'Emanation Relics',  keywords: ['First Light', 'Resolve', 'Start'],    upright: 'The horizon thins from indigo to gold. Act on the earliest clear instinct before daylight complicates it.', reversed: 'Rushing the predawn dark brings missteps. Wait one beat for the silhouette to sharpen.' },
+    { id: 'ema_6',  img: '014_a_tall_solemn_herald_pouring_glitter.png', num: 'E-VI',  name: 'Herald of Salt',         lineage: 'Emanation Relics',  keywords: ['Preservation', 'Boundary', 'Essence'],upright: 'Keep only what survives the tide. Firm, unhurried boundaries protect what truly matters from erosion.', reversed: 'Bitterness hardens a useful shield into a wall. Let a little fresh water back into the basin.' },
+    { id: 'ema_7',  img: '015_a_hooded_watcher_standing_inside_con.png', num: 'E-VII', name: 'Warden of Echoes',       lineage: 'Emanation Relics',  keywords: ['Patience', 'Memory', 'Resonance'],    upright: 'An earlier kindness or effort rings back now. Trust delayed ripples; your past work still moves.', reversed: 'Old echoes drown out present signals. Listen to what is being said today, not last season.' },
+    { id: 'ema_8',  img: '016_a_crowned_skeleton_masked_sovereign.png',  num: 'E-VIII',name: 'Sovereign of Dust',      lineage: 'Emanation Relics',  keywords: ['Humility', 'Time', 'Perspective'],    upright: 'Set the grand urgency beside deep time. The weight lightens, leaving only the luminous essential.', reversed: 'Nihilism poses as wisdom. Even brief moments carry real craft and warmth.' },
+
+    { id: 'alc_1',  img: '017_a_raw_glowing_vein_of_molten_gold_cr.png', num: 'I',     name: 'Prima Materia',          lineage: 'Alchemical Plates', keywords: ['Raw Ore', 'Origin', 'Chaos'],         upright: 'Everything you need already sits on the table in rough form. Welcome messiness—it is unrefined gold.', reversed: 'Waiting for polished ingredients delays the brew. Begin with the raw stone in your hand.' },
+    { id: 'alc_2',  img: '018_a_monumental_scaled_golden_serpent_c.png', num: 'II',    name: 'Ouroboros Crucible',     lineage: 'Alchemical Plates', keywords: ['Renewal', 'Recursion', 'Heat'],       upright: 'Ending and beginning clasp cleanly in one ring. Apply steady heat and let the transformation run full circle.', reversed: 'Exhausting repetition drains the flame. Change one reagent instead of turning the burner higher.' },
+    { id: 'alc_3',  img: '019_a_weathered_antique_goblet_overflowi.png', num: 'III',   name: "Philosopher's Ash",      lineage: 'Alchemical Plates', keywords: ['Calcination', 'Distill', 'Pure'],     upright: 'Burn off ornament until only honest residue remains. What survives scrutiny becomes unshakable.', reversed: 'Clinging to ornate layers slows real clarity. Trim the excess gently.' },
+    { id: 'alc_4',  img: '020_a_gleaming_silver_pool_of_liquid_qui.png', num: 'IV',    name: 'Mercury Veil',           lineage: 'Alchemical Plates', keywords: ['Quicksilver', 'Wit', 'Bridge'],       upright: 'Translate swiftly between two worlds or ideas. Adaptability turns a rigid deadlock into passage.', reversed: 'Restlessness scatters focus across too many pools. Gather the droplets into one vessel.' },
+    { id: 'alc_5',  img: '021_a_faceted_deep_crimson_cinnabar_crys.png', num: 'V',     name: 'Cinnabar Heart',         lineage: 'Alchemical Plates', keywords: ['Passion', 'Catalyst', 'Pulse'],       upright: 'A vivid spark electrifies a quiet plan. Let sincere appetite lead the first bold brushstroke.', reversed: 'Volatile heat scorches what needs slow tempering. Cool the vessel before pouring.' },
+    { id: 'alc_6',  img: '022_twin_opposing_blue_and_amber_flames.png',  num: 'VI',    name: 'Azoth Flame',            lineage: 'Alchemical Plates', keywords: ['Fusion', 'Synthesis', 'Drive'],       upright: 'Opposing strengths fuse into a single potent alloy. Combine discipline and curiosity without diluting either.', reversed: 'Friction burns energy sideways. Align both halves around one shared crucible.' },
+    { id: 'alc_7',  img: '023_a_round_faceted_crystal_alembic_flas.png', num: 'VII',   name: 'Alkahest Well',          lineage: 'Alchemical Plates', keywords: ['Dissolve', 'Fluid', 'Ease'],          upright: 'Soft persistence dissolves what force cannot crack. Let patience loosen the sealed hinge.', reversed: 'Over-analysis dissolves firm resolve. Seal the flask and commit to one test.' },
+    { id: 'alc_8',  img: '024_a_radiant_golden_sun_and_a_silver_cr.png', num: 'VIII',  name: 'Sol & Luna',             lineage: 'Alchemical Plates', keywords: ['Balance', 'Union', 'Polarity'],       upright: 'Action and reflection move in exact counterpoint. Lead with daylight logic, refine by lunar instinct.', reversed: 'One tide overwhelms the other. Rebalance effort with quiet restoration.' },
+
+    { id: 'len_1',  img: '025_a_tall_masted_gilded_sailing_ship_gl.png', num: '03',    name: 'The Gilded Ship',        lineage: 'Lenormand Sigils',  keywords: ['Voyage', 'Distance', 'Venture'],      upright: 'Horizons widen beyond the harbor wall. Favorable winds favor bold trade, travel, or an ambitious launch.', reversed: 'Delays at port protect you from crossing unprepared. Check rigging and compass before slipping anchor.' },
+    { id: 'len_2',  img: '026_an_intricate_antique_brass_clockwork.png', num: '33',    name: 'The Clockwork Key',      lineage: 'Lenormand Sigils',  keywords: ['Unlock', 'Certainty', 'Access'],      upright: 'A crisp opening appears right inside the mechanism. Act on the clear lock in front of you.', reversed: 'Forcing the wrong tooth bends the brass. Step back and notice which door actually invites entry.' },
+    { id: 'len_3',  img: '027_a_heavy_barnacle_crusted_iron_ship_a.png', num: '35',    name: 'The Iron Anchor',        lineage: 'Lenormand Sigils',  keywords: ['Stability', 'Craft', 'Harbor'],       upright: 'Consistent rhythm outlasts flashes of luck. Drop anchor here and build depth that holds.', reversed: 'Comfort hardens into tether. Check whether security is serving your voyage or stalling it.' },
+    { id: 'len_4',  img: '028_a_lone_traveller_paused_at_a_mossy_s.png', num: '22',    name: 'The Crossroads',         lineage: 'Lenormand Sigils',  keywords: ['Choice', 'Fork', 'Agency'],           upright: 'Two honest paths diverge clearly ahead. Neither is doomed—choose the one whose terrain energizes you.', reversed: 'Indecision acts as its own path by default. Name one direction and test its first mile.' },
+    { id: 'len_5',  img: '029_a_heavy_engraved_gold_signet_ring_ca.png', num: '25',    name: 'The Mirror Ring',        lineage: 'Lenormand Sigils',  keywords: ['Pact', 'Commitment', 'Loop'],         upright: 'Mutual agreement strengthens what stands alone. Seal only promises you truly wish to tend.', reversed: 'A worn obligation needs renegotiating. Revisit terms in plain, respectful light.' },
+    { id: 'len_6',  img: '030_an_alert_silver_fox_perched_quietly.png',  num: '14',    name: 'The Silver Fox',         lineage: 'Lenormand Sigils',  keywords: ['Strategy', 'Watchful', 'Cunning'],    upright: 'Move lightly and notice every exit. Sharp timing wins where brute effort wastes breath.', reversed: 'Suspicion overcomplicates a straightforward ally. Verify cleanly, then let guard ease.' },
+    { id: 'len_7',  img: '031_a_folded_parchment_letter_sealed_wit.png', num: '27',    name: 'The Raven Letter',       lineage: 'Lenormand Sigils',  keywords: ['News', 'Signal', 'Word'],             upright: 'A crisp message arrives and shifts the board. Read carefully—the subtle detail lives in the postscript.', reversed: 'Misread tone breeds needless friction. Clarify intent directly in one clean line.' },
+    { id: 'len_8',  img: '032_an_overgrown_arched_iron_gate_openin.png', num: '20',    name: 'The Secret Garden',      lineage: 'Lenormand Sigils',  keywords: ['Gathering', 'Commons', 'Bloom'],      upright: 'Shared spaces bring unexpected serendipity. Step into the circle where ideas cross-pollinate.', reversed: 'Social noise thins focus. Prune the calendar back to the company that truly nourishes.' },
+
+    { id: 'run_1',  img: '033_a_majestic_stag_with_warm_glowing_am.png', num: 'ᚠ',     name: 'Fehu — Amber Stag',      lineage: 'Elder Runes',       keywords: ['Harvest', 'Flow', 'Abundance'],       upright: 'Value multiplies when kept in graceful circulation. Invest energy where gratitude and momentum meet.', reversed: 'Hoarding out of scarcity constricts flow. Release a small measure generously to clear the channel.' },
+    { id: 'run_2',  img: '034_a_tall_crowned_elk_standing_protecti.png', num: 'ᛉ',     name: 'Algiz — Ward Elk',       lineage: 'Elder Runes',       keywords: ['Shield', 'Instinct', 'Sanctuary'],    upright: 'Your antlers catch the wind early. Trust protective instinct and stand tall inside clean boundaries.', reversed: 'Lowered vigilance invites avoidable drain. Reinforce your quiet perimeter before re-engaging.' },
+    { id: 'run_3',  img: '035_a_sleek_black_raven_taking_flight_fr.png', num: 'ᚨ',     name: 'Ansuz — Raven Breath',   lineage: 'Elder Runes',       keywords: ['Voice', 'Omen', 'Insight'],           upright: 'Pay attention to sharp synchronicities and honest speech. A single well-placed sentence unlocks the room.', reversed: 'Static muffles the message. Speak simply and listen twice as deeply.' },
+    { id: 'run_4',  img: '036_a_large_pale_luminous_dawn_moth_spre.png', num: 'ᛞ',     name: 'Dagaz — Dawn Moth',      lineage: 'Elder Runes',       keywords: ['Shift', 'Daybreak', 'Awake'],         upright: 'Night crosses cleanly into day at the hinge point. Expect a sudden clarifying turn of light.', reversed: 'Dawn feels delayed, yet the horizon is already lightening. Hold steady across the last gray mile.' },
+    { id: 'run_5',  img: '037_a_lone_grey_wolf_trotting_steadily_t.png', num: 'ᚱ',     name: 'Raido — Storm Wolf',     lineage: 'Elder Runes',       keywords: ['Journey', 'Cadence', 'Order'],        upright: 'Stride aligns with rhythm. Every mile traveled now refines your true pace and bearing.', reversed: 'Detours teach what highways skip. Adjust your route gracefully rather than fighting terrain.' },
+    { id: 'run_6',  img: '038_a_sharp_eyed_golden_hawk_diving_stee.png', num: 'ᛊ',     name: 'Sowilo — Sun Hawk',      lineage: 'Elder Runes',       keywords: ['Clarity', 'Triumph', 'Strike'],       upright: 'High altitude yields unmistakable sightlines. Swoop cleanly when the target stands lit.', reversed: 'Glare hides subtle shadow. Double-check blind spots before committing full speed.' },
+    { id: 'run_7',  img: '039_a_smooth_dark_serpent_coiling_calmly.png', num: 'ᛇ',     name: 'Eihwaz — Yew Serpent',   lineage: 'Elder Runes',       keywords: ['Spine', 'Endurance', 'Axis'],         upright: 'Bend like living yew without breaking. Quiet resilience bridges two very different seasons.', reversed: 'Rigidity snaps under sudden gust. Soften your grip and let flexibility guard your core.' },
+    { id: 'run_8',  img: '040_a_snowy_barn_owl_perched_peacefully.png',  num: 'ᛟ',     name: 'Othala — Hearth Owl',    lineage: 'Elder Runes',       keywords: ['Heritage', 'Roots', 'Craft'],         upright: 'Draw quietly on hard-won wisdom and lineage. Tend the hearth that sustains your best work.', reversed: 'Outgrown traditions press too tightly. Keep the flame, reshape the vessel.' },
+
+    { id: 'fey_1',  img: '041_two_heavy_ivory_and_obsidian_dice_tu.png', num: 'F-I',   name: 'The Rogue Fates',        lineage: 'Wildwood & Fate',   keywords: ['Chance', 'Wildcard', 'Twist'],        upright: 'A playful wrench tumbles into the tidy plan—and opens a far better room than the one you booked.', reversed: 'Letting pure gamble override craft invites wobble. Keep one hand firmly on the rudder.' },
+    { id: 'fey_2',  img: '042_a_slender_black_iron_skeleton_key_fl.png', num: 'F-II',  name: 'The Void Key',           lineage: 'Wildwood & Fate',   keywords: ['Shortcut', 'Mystery', 'Portal'],      upright: 'An unconventional door bypasses the entire labyrinth. Trust the curiosity that noticed the seam.', reversed: 'Every shortcut hides a toll. Inspect the far side before stepping blindly through.' },
+    { id: 'fey_3',  img: '043_a_tiny_flickering_blue_lantern_flame.png', num: 'F-III', name: 'The Lantern Wisp',       lineage: 'Wildwood & Fate',   keywords: ['Lure', 'Guidance', 'Glow'],           upright: 'Follow the gentle blue spark through dense wood. Wonder points straight toward hidden resource.', reversed: 'Chasing shimmering distractions drains focus. Anchor back to the real path underfoot.' },
+    { id: 'fey_4',  img: '044_a_finely_woven_circlet_crown_of_dark.png', num: 'F-IV',  name: 'The Briar Crown',        lineage: 'Wildwood & Fate',   keywords: ['Sovereignty', 'Thorns', 'Honor'],     upright: 'Authority grows alongside care. Wear the crown lightly and respect the thorns that keep it honest.', reversed: 'Carrying every burden alone cuts deep. Delegate or share the mantle.' },
+    { id: 'fey_5',  img: '045_an_antique_brass_mariner_compass_wit.png', num: 'F-V',   name: "Starfarer's Compass",    lineage: 'Wildwood & Fate',   keywords: ['Bearing', 'North', 'Seek'],           upright: 'The needle steadies on what actually calls you—not what merely shouts loudest nearby.', reversed: 'Magnetic interference from outside noise tilts the dial. Pause and recalibrate in silence.' },
+    { id: 'fey_6',  img: '046_a_colossal_translucent_glass_sea_ser.png', num: 'F-VI',  name: 'Glass Leviathan',        lineage: 'Wildwood & Fate',   keywords: ['Depth', 'Myth', 'Awaken'],            upright: 'Something vast and graceful glides beneath the surface. Respect the scale of what you are calling forth.', reversed: 'Avoidance magnifies shadows in deep water. Look plainly and the creature turns luminous.' },
+    { id: 'fey_7',  img: '047_an_empty_tall_gothic_stone_throne_ca.png', num: 'F-VII', name: 'The Hollow Throne',      lineage: 'Wildwood & Fate',   keywords: ['Status', 'Silence', 'Steward'],       upright: 'A seat stands open waiting for quiet readiness. Step into leadership with curiosity, not armor.', reversed: 'Empty prestige offers cold comfort. Seek meaning over applause.' },
+    { id: 'fey_8',  img: '048_two_ornate_theatrical_porcelain_mask.png', num: 'F-VIII',name: 'The Twin Masks',         lineage: 'Wildwood & Fate',   keywords: ['Persona', 'Play', 'Reveal'],          upright: 'Shift gracefully between roles without forgetting the warm face beneath. Adaptability is its own art.', reversed: 'Performance fatigue sets in. Set the painted mask down beside someone who sees you clearly.' }
+  ];
+
+  /* =========================================================================
+     3. SYNTHESIZED WEB AUDIO SOUNDSCAPE
+     ========================================================================= */
+  const SoundEngine = (() => {
+    let ctx = null, masterGain = null, enabled = false, ambianceStarted = false, chimeTimer = null, airGain = null;
+    const BOWL_SCALE = [293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 659.25, 698.46, 880.0];
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        masterGain = ctx.createGain();
+        masterGain.gain.value = enabled ? 0.68 : 0;
+        masterGain.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (enabled && !ambianceStarted) startMysticAmbiance();
+      return ctx;
+    }
+    function playBowlTone(freq, vol = 0.055, dur = 5.6) {
+      if (!ctx || !enabled) return;
+      const n = ctx.currentTime;
+      [1, 2.002, 2.756].forEach((mult, idx) => {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq * mult + (idx === 1 ? 0.6 : 0), n);
+        const g = ctx.createGain();
+        const peak = vol / (idx === 0 ? 1 : (idx === 1 ? 3.2 : 6.0));
+        g.gain.setValueAtTime(0.0001, n);
+        g.gain.linearRampToValueAtTime(peak, n + 0.38 + idx * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, n + dur / (idx * 0.45 + 1));
+        o.connect(g); g.connect(masterGain);
+        o.start(n); o.stop(n + dur + 0.2);
+      });
+    }
+    function scheduleNextChime() {
+      clearTimeout(chimeTimer);
+      if (!enabled) return;
+      const delay = 2800 + Math.random() * 3400;
+      chimeTimer = setTimeout(() => {
+        if (!enabled) return;
+        const note = BOWL_SCALE[Math.floor(Math.random() * BOWL_SCALE.length)];
+        playBowlTone(note, 0.036 + Math.random() * 0.022, 4.8 + Math.random() * 2.4);
+        if (Math.random() < 0.38) {
+          const harmony = BOWL_SCALE[Math.min(BOWL_SCALE.length - 1, Math.floor(Math.random() * 5) + 4)];
+          setTimeout(() => { if (enabled) playBowlTone(harmony, 0.022, 5.2); }, 420 + Math.random() * 550);
+        }
+        scheduleNextChime();
+      }, delay);
+    }
+    function startMysticAmbiance() {
+      ambianceStarted = true;
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; }
+      const wind = ctx.createBufferSource(); wind.buffer = buf; wind.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = 0.65;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+      const lg = ctx.createGain(); lg.gain.value = 240;
+      lfo.connect(lg); lg.connect(bp.frequency); lfo.start();
+      airGain = ctx.createGain(); airGain.gain.value = 0;
+      wind.connect(bp); bp.connect(airGain); airGain.connect(masterGain); wind.start();
+      airGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 1.8);
+    }
+    function noise(dur) {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      const b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    }
+    return {
+      toggle() {
+        enabled = !enabled;
+        if (enabled) {
+          ensure();
+          if (masterGain) { masterGain.gain.cancelScheduledValues(ctx.currentTime); masterGain.gain.linearRampToValueAtTime(0.68, ctx.currentTime + 0.25); }
+          if (airGain) { airGain.gain.cancelScheduledValues(ctx.currentTime); airGain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 1.2); }
+          playBowlTone(440, 0.048, 4.6);
+          setTimeout(() => { if (enabled) playBowlTone(587.33, 0.032, 5.0); }, 280);
+          scheduleNextChime();
+        } else {
+          clearTimeout(chimeTimer);
+          if (masterGain) { masterGain.gain.cancelScheduledValues(ctx.currentTime); masterGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3); }
+        }
+        return enabled;
+      },
+      unlock() { if (!ctx && enabled) ensure(); },
+      playHover() {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        // Dry brushed-brass & velvet fingertip whisper (no squeaky synth chirp)
+        const s = c.createBufferSource(); s.buffer = noise(0.055);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.6;
+        bp.frequency.setValueAtTime(1650 + Math.random() * 420, n);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, n);
+        g.gain.linearRampToValueAtTime(0.032, n + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, n + 0.052);
+        s.connect(bp); bp.connect(g); g.connect(masterGain);
+        s.start(n); s.stop(n + 0.06);
+      },
+      playSlide(rising = true) {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        const s = c.createBufferSource(); s.buffer = noise(0.6);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+        bp.frequency.setValueAtTime(rising ? 380 : 1200, n); bp.frequency.exponentialRampToValueAtTime(rising ? 1800 : 340, n+0.54);
+        const g = c.createGain(); g.gain.setValueAtTime(0.001, n); g.gain.linearRampToValueAtTime(0.1, n+0.12); g.gain.exponentialRampToValueAtTime(0.0001, n+0.58);
+        s.connect(bp); bp.connect(g); g.connect(masterGain); s.start(n);
+      },
+      playSettle() {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        // Dry slate/wood impact transient (no pitch-drop boing!)
+        const ns = c.createBufferSource(); ns.buffer = noise(0.022);
+        const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1150; hp.Q.value = 0.8;
+        const ng = c.createGain();
+        ng.gain.setValueAtTime(0.0001, n);
+        ng.gain.linearRampToValueAtTime(0.11, n + 0.002);
+        ng.gain.exponentialRampToValueAtTime(0.0001, n + 0.02);
+        ns.connect(hp); hp.connect(ng); ng.connect(masterGain);
+        ns.start(n); ns.stop(n + 0.025);
+
+        // Crisp heavy brass/coin clink partials
+        const base = 1880 + (Math.random() - 0.5) * 120;
+        [
+          { f: base, gain: 0.042, dur: 0.13 },
+          { f: base * 1.97, gain: 0.024, dur: 0.085 },
+          { f: 520, gain: 0.028, dur: 0.095 }
+        ].forEach(p => {
+          const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = p.f;
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, n);
+          g.gain.linearRampToValueAtTime(p.gain, n + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0001, n + p.dur);
+          o.connect(g); g.connect(masterGain); o.start(n); o.stop(n + p.dur + 0.01);
+        });
+      },
+      playRevealBuild() {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(196, n); o.frequency.exponentialRampToValueAtTime(587.3, n+0.52);
+        const g = c.createGain(); g.gain.setValueAtTime(0.001, n); g.gain.linearRampToValueAtTime(0.085, n+0.38); g.gain.exponentialRampToValueAtTime(0.0001, n+0.58);
+        o.connect(g); g.connect(masterGain); o.start(n); o.stop(n+0.62);
+      },
+      playRevealChord(rev = false) {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        (rev ? [220,261.63,311.13,466.16] : [220,277.18,329.63,493.88,659.25]).forEach((f, i) => {
+          const o = c.createOscillator(); o.type = i%2===0 ? 'sine' : 'triangle'; o.frequency.value = f;
+          const g = c.createGain(); g.gain.setValueAtTime(0.001, n+i*0.045); g.gain.linearRampToValueAtTime(0.07/(i*0.25+1), n+i*0.045+0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, n+i*0.045+1.8);
+          o.connect(g); g.connect(masterGain); o.start(n+i*0.045); o.stop(n+i*0.045+1.85);
+        });
+      },
+      playShuffle() {
+        if (!enabled) return; const c = ensure(); if (!c) return; const n = c.currentTime;
+        // Soft deep velvet whoosh as the plates lift & gather
+        const ws = c.createBufferSource(); ws.buffer = noise(1.25);
+        const wlp = c.createBiquadFilter(); wlp.type = 'bandpass'; wlp.Q.value = 0.9;
+        wlp.frequency.setValueAtTime(240, n);
+        wlp.frequency.exponentialRampToValueAtTime(760, n + 0.55);
+        wlp.frequency.exponentialRampToValueAtTime(210, n + 1.2);
+        const wg = c.createGain();
+        wg.gain.setValueAtTime(0.0001, n);
+        wg.gain.linearRampToValueAtTime(0.075, n + 0.35);
+        wg.gain.exponentialRampToValueAtTime(0.0001, n + 1.22);
+        ws.connect(wlp); wlp.connect(wg); wg.connect(masterGain);
+        ws.start(n); ws.stop(n + 1.26);
+
+        // Organic heavy plate riffle clicks (filtered noise bursts, zero melodic Mario beeps)
+        for (let i = 0; i < 14; i++) {
+          const dt = 0.14 + i * 0.056 + (Math.random() - 0.5) * 0.016;
+          const ns = c.createBufferSource(); ns.buffer = noise(0.036);
+          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4.2;
+          bp.frequency.setValueAtTime(980 + Math.random() * 1400, n + dt);
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, n + dt);
+          g.gain.linearRampToValueAtTime(0.055 + Math.random() * 0.025, n + dt + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, n + dt + 0.032);
+          ns.connect(bp); bp.connect(g); g.connect(masterGain);
+          ns.start(n + dt); ns.stop(n + dt + 0.04);
+        }
+        // Subtle distant singing-bowl bloom as plates settle into the arc
+        setTimeout(() => { if (enabled) playBowlTone(392.0, 0.03, 3.8); }, 680);
+      },
+      playReseed() { this.playShuffle(); }
+    };
+  })();
+
+  /* =========================================================================
+     4. ORNATE PROCEDURAL CARD BACK + SMART FULL-BLEED FRONT COMPOSITOR
+     ========================================================================= */
+  const loadedPaintings = new Map();
+  const frontDataUrlCache = new Map();
+
+  function loadPainting(filename) {
+    if (loadedPaintings.has(filename)) return Promise.resolve(loadedPaintings.get(filename));
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { loadedPaintings.set(filename, img); resolve(img); };
+      img.onerror = () => { loadedPaintings.set(filename, null); resolve(null); };
+      img.src = `./${filename}`;
+    });
+  }
+
+  function createOrnateCardBackTexture() {
+    const W = 768, H = 1152;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    const bg = ctx.createRadialGradient(W/2, H/2, 40, W/2, H/2, H*0.6);
+    bg.addColorStop(0, '#16111c'); bg.addColorStop(0.55, '#09070d'); bg.addColorStop(1, '#040307');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Subtle hammered grain
+    for (let i = 0; i < 3200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(244,216,152,0.035)' : 'rgba(0,0,0,0.22)';
+      ctx.fillRect(Math.random()*W, Math.random()*H, 2, 2);
+    }
+
+    const goldGrad = ctx.createLinearGradient(0, 0, W, H);
+    goldGrad.addColorStop(0, '#f4d898'); goldGrad.addColorStop(0.35, '#c99b4a');
+    goldGrad.addColorStop(0.7, '#99702b'); goldGrad.addColorStop(1, '#f4d898');
+
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 14; ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.lineWidth = 3; ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.lineWidth = 1.5; ctx.strokeRect(62, 62, W - 124, H - 124);
+
+    // Corner filigree sunbursts
+    [[62,62,0],[W-62,62,Math.PI/2],[W-62,H-62,Math.PI],[62,H-62,-Math.PI/2]].forEach(([x,y,rot]) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = 2;
+      for (let i = 0; i <= 6; i++) {
+        const a = (i / 6) * (Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*110, Math.sin(a)*110); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    const cx = W/2, cy = H/2;
+    // Concentric astrolabe rings
+    [255, 228, 178, 128].forEach((r, idx) => {
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = idx === 1 ? 4 : 2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+    });
+    // Sunburst rays
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const len = i % 4 === 0 ? 295 : (i % 2 === 0 ? 210 : 165);
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = i % 4 === 0 ? 3.2 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a)*118, cy + Math.sin(a)*118);
+      ctx.lineTo(cx + Math.cos(a)*len, cy + Math.sin(a)*len);
+      ctx.stroke();
+    }
+    // 8 phase moons orbiting the astrolabe
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const mx = cx + Math.cos(a)*241, my = cy + Math.sin(a)*241;
+      ctx.fillStyle = '#09070d'; ctx.beginPath(); ctx.arc(mx, my, 18, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = goldGrad; ctx.lineWidth = 2.4; ctx.stroke();
+      if (i % 2 === 0) {
+        ctx.fillStyle = '#e6c16c'; ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#e6c16c'; ctx.beginPath(); ctx.arc(mx, my, 12, -Math.PI/2, Math.PI/2); ctx.fill();
+      }
+    }
+    // Central all-seeing eclipse eye
+    ctx.fillStyle = '#07050a'; ctx.beginPath(); ctx.arc(cx, cy, 108, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#f4d898'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 88, cy);
+    ctx.quadraticCurveTo(cx, cy - 64, cx + 88, cy);
+    ctx.quadraticCurveTo(cx, cy + 64, cx - 88, cy);
+    ctx.strokeStyle = '#f4d898'; ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.fillStyle = '#c99b4a'; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#050408'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff5d6'; ctx.beginPath(); ctx.arc(cx - 7, cy - 7, 6, 0, Math.PI*2); ctx.fill();
+
+    // Top & bottom axis crests
+    [cy - 360, cy + 360].forEach(y => {
+      ctx.fillStyle = '#e6c16c';
+      ctx.beginPath(); ctx.moveTo(cx, y - 22); ctx.lineTo(cx + 16, y); ctx.lineTo(cx, y + 22); ctx.lineTo(cx - 16, y); ctx.closePath(); ctx.fill();
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createCardFrontTexture(card, artImg) {
+    const W = 576, H = 864;
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const accent = LINEAGE_COLOR[card.lineage] || '#e6c16c';
+
+    // Dark slab backing
+    ctx.fillStyle = '#08060c';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Full-bleed painting (object-fit: cover inside clean plate margin)
+    if (artImg) {
+      const iw = artImg.naturalWidth || artImg.width;
+      const ih = artImg.naturalHeight || artImg.height;
+      const scale = Math.max(W / iw, H / ih);
+      const dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(artImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    }
+
+    // 2. Subtle top & bottom readability scrims (leaves the center painting 100% crisp & pure!)
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 150);
+    topScrim.addColorStop(0, 'rgba(6,5,10,0.86)');
+    topScrim.addColorStop(0.55, 'rgba(6,5,10,0.34)');
+    topScrim.addColorStop(1, 'rgba(6,5,10,0)');
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 150);
+
+    const botScrim = ctx.createLinearGradient(0, H - 235, 0, H);
+    botScrim.addColorStop(0, 'rgba(6,5,10,0)');
+    botScrim.addColorStop(0.45, 'rgba(6,5,10,0.72)');
+    botScrim.addColorStop(1, 'rgba(6,5,10,0.95)');
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(0, H - 235, W, 235);
+
+    // 3. Razor-sharp layered antique-gold double border
+    const borderGrad = ctx.createLinearGradient(0, 0, W, H);
+    borderGrad.addColorStop(0, '#f4d898');
+    borderGrad.addColorStop(0.4, accent);
+    borderGrad.addColorStop(0.7, '#9c7330');
+    borderGrad.addColorStop(1, '#f4d898');
+
+    ctx.strokeStyle = borderGrad;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+
+    ctx.lineWidth = 2;
+    ctx.strokeRect(30, 30, W - 60, H - 60);
+
+    [[30,30],[W-30,30],[30,H-30],[W-30,H-30]].forEach(([x,y]) => {
+      ctx.save(); ctx.translate(x, y); ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(9,0); ctx.lineTo(0,9); ctx.lineTo(-9,0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+
+    // 4. Crisp custom typography
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 10;
+
+    ctx.fillStyle = accent;
+    ctx.font = '600 32px Cinzel, Georgia, serif';
+    ctx.fillText(card.num, W / 2, 66);
+
+    ctx.fillStyle = '#e8dcc4';
+    ctx.font = '500 13px Inter, sans-serif';
+    ctx.fillText(card.lineage.toUpperCase(), W / 2, 98);
+
+    // Hairline divider above nameplate
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = accent; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(110, H - 142); ctx.lineTo(W - 110, H - 142); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#fff0cc';
+    ctx.font = '600 30px Cinzel, Georgia, serif';
+    const words = card.name.split(' ');
+    if (card.name.length > 18 && words.length > 2) {
+      const mid = Math.ceil(words.length / 2);
+      ctx.fillText(words.slice(0, mid).join(' '), W / 2, H - 108);
+      ctx.fillText(words.slice(mid).join(' '), W / 2, H - 76);
+    } else {
+      ctx.fillText(card.name, W / 2, H - 96);
+    }
+
+    ctx.fillStyle = accent;
+    ctx.font = '500 14px Inter, sans-serif';
+    ctx.fillText(card.keywords.join('  ·  ').toUpperCase(), W / 2, H - 44);
+    ctx.shadowBlur = 0;
+
+    frontDataUrlCache.set(card.id, canvas.toDataURL('image/jpeg', 0.88));
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createTableTexture() {
+    const S = 1024; const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(S/2, S/2, 40, S/2, S/2, S/2);
+    g.addColorStop(0, '#18141f'); g.addColorStop(0.55, '#0f0c14'); g.addColorStop(1, '#070509');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 4200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,235,195,0.025)' : 'rgba(0,0,0,0.12)';
+      ctx.fillRect(Math.random()*S, Math.random()*S, 2, 2);
+    }
+    const cx = S/2, cy = S/2;
+    ctx.strokeStyle = 'rgba(217,180,107,0.24)';
+    [130,210,315,425,465].forEach((r, i) => { ctx.lineWidth = i===2 ? 2.4 : 1.3; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke(); });
+    ctx.strokeStyle = 'rgba(217,180,107,0.11)'; ctx.lineWidth = 1.1;
+    for (let i = 0; i < 24; i++) {
+      const a = (i/24)*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*130, cy+Math.sin(a)*130); ctx.lineTo(cx+Math.cos(a)*465, cy+Math.sin(a)*465); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  }
+
+  function createEnvMap(renderer) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const es = new THREE.Scene(); es.background = new THREE.Color(0x0b0912);
+    [
+      { pos:[0,8,2], size:[10,4], color:0xffd58f, k:2.2 },
+      { pos:[-7,4,-3], size:[5,5], color:0xff9f45, k:2.6 },
+      { pos:[7,4,-3], size:[5,5], color:0xff9f45, k:2.6 },
+      { pos:[0,4,-9], size:[12,5], color:0x6c7fd8, k:1.5 },
+      { pos:[0,3,9], size:[12,4], color:0xd9b46b, k:1.6 }
+    ].forEach(p => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.k), side: THREE.DoubleSide }));
+      m.position.set(...p.pos); m.lookAt(0,0,0); es.add(m);
+    });
+    const rt = pmrem.fromScene(es, 0.04); pmrem.dispose(); return rt.texture;
+  }
+
+  /* =========================================================================
+     5. THREE.JS SANCTUARY SCENE
+     ========================================================================= */
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x06050a);
+  scene.fog = new THREE.FogExp2(0x06050a, 0.036);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 80);
+  const BASE_CAM_POS = new THREE.Vector3(0, 6.2, 10.6);
+  const BASE_LOOK_AT = new THREE.Vector3(0, 1.15, -1.65);
+  camera.position.copy(BASE_CAM_POS); camera.lookAt(BASE_LOOK_AT);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.88;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  container.appendChild(renderer.domElement);
+  scene.environment = createEnvMap(renderer);
+
+  scene.add(new THREE.AmbientLight(0x160f20, 0.24));
+  const keySpot = new THREE.SpotLight(0xffd28a, 1.35, 30, Math.PI*0.34, 0.72, 1.5);
+  keySpot.position.set(0, 10.5, 5.2); keySpot.castShadow = true; keySpot.shadow.mapSize.set(2048, 2048); keySpot.shadow.bias = -0.0005;
+  scene.add(keySpot);
+
+  const candleLightL = new THREE.PointLight(0xff9436, 2.8, 12, 1.85); candleLightL.position.set(-4.8, 2.55, -3.1); scene.add(candleLightL);
+  const candleLightR = new THREE.PointLight(0xff9436, 2.8, 12, 1.85); candleLightR.position.set(4.8, 2.55, -3.1); scene.add(candleLightR);
+  const oracleRim = new THREE.PointLight(0x4f64d6, 2.2, 11, 1.8); oracleRim.position.set(0, 4.1, -8.2); scene.add(oracleRim);
+
+  // Table
+  const tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 12.2, 0.6, 72),
+    new THREE.MeshStandardMaterial({ map: createTableTexture(), color: 0x5c5363, roughness: 0.62, metalness: 0.16, envMapIntensity: 0.4 }));
+  tableMesh.position.y = -0.3; tableMesh.receiveShadow = true; scene.add(tableMesh);
+  const tableRim = new THREE.Mesh(new THREE.TorusGeometry(11.62, 0.14, 20, 96),
+    new THREE.MeshStandardMaterial({ color: 0xd9b46b, metalness: 0.94, roughness: 0.22 }));
+  tableRim.rotation.x = Math.PI/2; tableRim.position.y = -0.02; scene.add(tableRim);
+
+  // 5 Center Slots
+  const SLOT_POSITIONS = [], slotGlowRings = [];
+  for (let i = 0; i < 5; i++) {
+    const x = (i - 2) * 1.48, z = -0.55;
+    SLOT_POSITIONS.push(new THREE.Vector3(x, 0.04, z));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.62, 32),
+      new THREE.MeshBasicMaterial({ color: 0xd9b46b, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI/2; ring.position.set(x, 0.008, z); scene.add(ring); slotGlowRings.push(ring);
+  }
+
+  // Hidden Cloaked Lady
+  const oracleGroup = new THREE.Group(); oracleGroup.position.set(0, 0, -5.75);
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x06040a, roughness: 0.96, metalness: 0.05, envMapIntensity: 0.22, side: THREE.DoubleSide });
+  const mantleMat = new THREE.MeshStandardMaterial({ color: 0x0b0712, roughness: 0.88, metalness: 0.08, envMapIntensity: 0.28, side: THREE.DoubleSide });
+  const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9b46b, metalness: 0.92, roughness: 0.24 });
+
+  const torsoGeo = new THREE.CylinderGeometry(0.76, 1.95, 2.75, 40, 14, true);
+  const pa = torsoGeo.attributes.position;
+  for (let i = 0; i < pa.count; i++) {
+    const vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
+    const fold = Math.sin(Math.atan2(vz, vx) * 8) * 0.14 * (1 - (vy + 1.375) / 2.75);
+    pa.setX(i, vx*(1+fold)); pa.setZ(i, vz*(1+fold)*0.78);
+  }
+  torsoGeo.computeVertexNormals();
+  const torso = new THREE.Mesh(torsoGeo, cloakMat); torso.position.y = 1.35; torso.castShadow = true; oracleGroup.add(torso);
+  const stole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.2, 0.06), trimGoldMat); stole.position.set(0, 1.28, 0.92); stole.rotation.x = -0.34; oracleGroup.add(stole);
+  const mantle = new THREE.Mesh(new THREE.SphereGeometry(1.18, 32, 20, 0, Math.PI*2, 0, Math.PI*0.56), mantleMat);
+  mantle.scale.set(1.25, 0.72, 0.85); mantle.position.set(0, 2.15, -0.05); mantle.castShadow = true; oracleGroup.add(mantle);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.025, 10, 40), trimGoldMat); collar.rotation.x = Math.PI/2 - 0.18; collar.position.set(0, 2.68, 0.1); oracleGroup.add(collar);
+  const hoodOuter = new THREE.Mesh(new THREE.SphereGeometry(0.78, 32, 24), mantleMat); hoodOuter.scale.set(0.92, 1.18, 1.18); hoodOuter.position.set(0, 3.3, -0.05); hoodOuter.castShadow = true; oracleGroup.add(hoodOuter);
+  const hoodTrim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.032, 12, 48, Math.PI*1.22), trimGoldMat); hoodTrim.position.set(0, 3.24, 0.62); hoodTrim.rotation.z = -Math.PI*0.11; hoodTrim.rotation.x = 0.16; oracleGroup.add(hoodTrim);
+  const faceVoid = new THREE.Mesh(new THREE.CircleGeometry(0.59, 28), new THREE.MeshBasicMaterial({ color: 0x010102 })); faceVoid.position.set(0, 3.22, 0.59); faceVoid.rotation.x = 0.08; oracleGroup.add(faceVoid);
+
+  const eyeGroup = new THREE.Group(); eyeGroup.position.set(0, 3.3, 0.63);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffdc92, transparent: true, opacity: 0.85 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), eyeMat); eyeL.scale.set(1.5, 0.52, 0.5); eyeL.position.x = -0.17;
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.17; eyeGroup.add(eyeL, eyeR); oracleGroup.add(eyeGroup);
+
+  [-0.95, 0.95].forEach(side => {
+    const sl = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), cloakMat);
+    sl.scale.set(0.92, 0.72, 2.35); sl.position.set(side, 0.25, 1.05); sl.rotation.y = side * -0.45; oracleGroup.add(sl);
+  });
+  scene.add(oracleGroup);
+
+  // Candlesticks
+  const candleFlames = [];
+  function createCandlestick(x, z) {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc99f53, metalness: 0.92, roughness: 0.28 });
+    const wax = new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 0.65, metalness: 0.05 });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 0.22, 24), brass); b.position.y = 0.11; b.castShadow = true;
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.1, 18), brass); st.position.y = 0.72; st.castShadow = true;
+    const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.12, 0.18, 20), brass); cp.position.y = 1.32;
+    const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.9, 18), wax); pl.position.y = 1.82; pl.castShadow = true;
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 12), new THREE.MeshBasicMaterial({ color: 0xffcf70 })); fl.position.y = 2.42;
+    g.add(b, st, cp, pl, fl); scene.add(g); candleFlames.push(fl);
+  }
+  createCandlestick(-4.8, -3.1); createCandlestick(4.8, -3.1);
+
+  // Dust motes
+  const dustCount = 210, dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(dustCount*3), dustSpd = new Float32Array(dustCount);
+  for (let i = 0; i < dustCount; i++) {
+    dustPos[i*3] = (Math.random()-0.5)*18; dustPos[i*3+1] = 0.2+Math.random()*6.5; dustPos[i*3+2] = (Math.random()-0.5)*14-1.5;
+    dustSpd[i] = 0.14 + Math.random()*0.25;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xf4d48c, size: 0.045, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+  // Reveal burst particles
+  const burstParticles = [], burstGeo = new THREE.SphereGeometry(0.032, 6, 6);
+  function spawnBurst(origin, colorHex) {
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(burstGeo, new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.position.copy(origin); m.position.y += 0.2;
+      const a = Math.random()*Math.PI*2, sp = 0.7 + Math.random()*1.9;
+      scene.add(m);
+      burstParticles.push({ mesh: m, vx: Math.cos(a)*sp, vy: 1.2+Math.random()*2.2, vz: Math.sin(a)*sp, life: 0, maxLife: 0.75+Math.random()*0.45 });
+    }
+  }
+
+  /* =========================================================================
+     6. THICK SHINY METAL PLATE CARDS & NON-OVERLAPPING ARC
+     ========================================================================= */
+  const CARD_W = 0.92, CARD_H = 1.38, CARD_T = 0.072;
+  const ARC_COUNT = 14, ARC_CENTER_Z = -4.95, ARC_RADIUS = 8.4, ARC_HALF_ANGLE = (52*Math.PI)/180;
+
+  const plateEdgeMat = new THREE.MeshStandardMaterial({ color: 0xdcb466, metalness: 0.95, roughness: 0.2 });
+  const plateHoverEdgeMat = new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0x6b4b12, emissiveIntensity: 0.65, metalness: 0.96, roughness: 0.14 });
+
+  let sharedBackTex = null, cardEntities = [], selectedOrder = [];
+  let phase = 'select', activeInspectIdx = -1, activePanelTab = 'card', hoveredCard = null;
+  let shuffling = false;
+
+  function computeArcTransform(idx) {
+    const t = idx / (ARC_COUNT - 1);
+    const angle = -ARC_HALF_ANGLE + t * ARC_HALF_ANGLE * 2;
+    return { pos: new THREE.Vector3(Math.sin(angle)*ARC_RADIUS, CARD_T/2+0.008, ARC_CENTER_Z + Math.cos(angle)*ARC_RADIUS), rotY: angle };
+  }
+
+  function clearCards() {
+    cardEntities.forEach(e => { scene.remove(e.root); e.frontTex.dispose(); });
+    cardEntities = []; selectedOrder = []; hoveredCard = null; activeInspectIdx = -1;
+  }
+
+  async function dealNewArc(playShuffleAnim = true) {
+    clearCards();
+    phase = 'select';
+    shuffling = playShuffleAnim;
+    const seedWords = createVolatileSeedWords();
+    const rng = xoshiro128ss(seedWords);
+    document.getElementById('seed-readout').textContent = formatSeedHex(seedWords);
+
+    const drawn = deterministicShuffle(HYBRID_DECK, rng).slice(0, ARC_COUNT);
+    const paintings = await Promise.all(drawn.map(c => loadPainting(c.img)));
+
+    const slabGeo = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
+    const faceGeo = new THREE.PlaneGeometry(CARD_W - 0.025, CARD_H - 0.025);
+    const backMat = new THREE.MeshStandardMaterial({ map: sharedBackTex, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.15 });
+
+    drawn.forEach((cardData, i) => {
+      const reversed = rng.nextFloat() < 0.32;
+      const frontTex = createCardFrontTexture(cardData, paintings[i]);
+      const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.34, metalness: 0.22, envMapIntensity: 0.65 });
+
+      const root = new THREE.Group(), pivot = new THREE.Group(); root.add(pivot);
+      const slabMesh = new THREE.Mesh(slabGeo, plateEdgeMat); slabMesh.castShadow = true; slabMesh.receiveShadow = true; pivot.add(slabMesh);
+
+      const backMesh = new THREE.Mesh(faceGeo, backMat);
+      backMesh.position.y = CARD_T/2 + 0.0015; backMesh.rotation.x = -Math.PI/2; pivot.add(backMesh);
+
+      // Matrix-verified rotation so BOTH upright & reversed normals point cleanly outward
+      const frontMesh = new THREE.Mesh(faceGeo, frontMat);
+      frontMesh.position.y = -CARD_T/2 - 0.0015;
+      frontMesh.rotation.order = 'XYZ';
+      frontMesh.rotation.set(Math.PI/2, 0, reversed ? 0 : Math.PI);
+      pivot.add(frontMesh);
+
+      const home = computeArcTransform(i);
+      const entity = {
+        index: i, data: cardData, reversed, root, pivot, slabMesh, frontTex,
+        homePos: home.pos.clone(), homeRotY: home.rotY, selectedSlot: -1, revealed: false, hoverLift: 0, anim: null, flipAnim: null, shuffleAnim: null
+      };
+
+      if (playShuffleAnim) {
+        root.position.set(0, 0.45 + i * 0.068, -1.25);
+        root.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.08;
+        entity.shuffleAnim = {
+          elapsed: 0, swirlDur: 0.78, delay: i * 0.048, fanDur: 0.62,
+          stackY: 0.45 + i * 0.068, side: i % 2 === 0 ? 1 : -1,
+          phaseOffset: (i / ARC_COUNT) * Math.PI * 2
+        };
+      } else {
+        root.position.copy(home.pos);
+        root.rotation.y = home.rotY;
+      }
+
+      slabMesh.userData.card = backMesh.userData.card = frontMesh.userData.card = entity;
+      scene.add(root); cardEntities.push(entity);
+    });
+    if (playShuffleAnim) setTimeout(() => { shuffling = false; }, 1950);
+    updateHUD(); closePanel();
+  }
+
+  /* =========================================================================
+     7. SLIDE & SUSPENSE FLIP ANIMATIONS
+     ========================================================================= */
+  const easeInOutCubic = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+
+  function slideTo(card, pos, rotY, dur, onComplete) {
+    card.anim = { startPos: card.root.position.clone(), endPos: pos.clone(), startRotY: card.root.rotation.y, endRotY: rotY, lift: 1.35 + (card.selectedSlot >= 0 ? card.selectedSlot*0.14 : 0.25), elapsed: 0, duration: dur, onComplete };
+  }
+
+  function selectCard(card) {
+    if (phase !== 'select' || card.anim) return;
+    if (card.selectedSlot >= 0) {
+      card.selectedSlot = -1;
+      selectedOrder = selectedOrder.filter(c => c !== card);
+      SoundEngine.playSlide(false);
+      slideTo(card, card.homePos, card.homeRotY, 0.72, () => SoundEngine.playSettle());
+      selectedOrder.forEach((other, idx) => {
+        if (other.selectedSlot !== idx) { other.selectedSlot = idx; slideTo(other, SLOT_POSITIONS[idx], 0, 0.55, null); }
+      });
+      flashToast('Returned plate to the arc');
+      updateHUD(); return;
+    }
+    if (selectedOrder.length >= 5) { flashToast('Five plates already rest in the sanctum'); return; }
+    const slot = selectedOrder.length; card.selectedSlot = slot; selectedOrder.push(card);
+    SoundEngine.playSlide(true);
+    slideTo(card, SLOT_POSITIONS[slot], 0, 0.85, () => SoundEngine.playSettle());
+    updateHUD();
+  }
+
+  function beginReveal() {
+    if (!selectedOrder.length || phase !== 'select') return;
+    phase = 'reveal'; updateHUD();
+    setWhisper('Touch the glowing plate—or press Reveal Next—to turn each omen.');
+  }
+
+  function revealCard(card) {
+    if (card.revealed || card.flipAnim) return;
+    card.revealed = true; activeInspectIdx = card.selectedSlot; activePanelTab = 'card';
+    SoundEngine.playRevealBuild();
+    card.flipAnim = { elapsed: 0, duration: 1.38, baseY: SLOT_POSITIONS[card.selectedSlot].y, startRotZ: card.pivot.rotation.z, endRotZ: Math.PI, sound: false, burst: false };
+    if (selectedOrder.every(c => c.revealed)) phase = 'complete';
+    updateHUD();
+  }
+
+  function revealNext() {
+    const next = selectedOrder.find(c => !c.revealed);
+    if (next) revealCard(next);
+    else if (selectedOrder.length) { activePanelTab = 'spread'; openPanel(); }
+  }
+
+  /* =========================================================================
+     8. RAYCASTING & INPUT
+     ========================================================================= */
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), parallax = new THREE.Vector2();
+  const updatePtr = e => {
+    const r = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    parallax.copy(pointer);
+  };
+
+  renderer.domElement.addEventListener('pointermove', e => {
+    updatePtr(e); raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(cardEntities.map(c => c.slabMesh), false);
+    const hit = hits.length ? hits[0].object.userData.card : null;
+    if (hit !== hoveredCard) {
+      if (hoveredCard) hoveredCard.slabMesh.material = plateEdgeMat;
+      hoveredCard = hit;
+      if (hoveredCard) {
+        hoveredCard.slabMesh.material = plateHoverEdgeMat;
+        if (phase === 'select' || hoveredCard.selectedSlot >= 0) { SoundEngine.playHover(); renderer.domElement.style.cursor = 'pointer'; }
+      } else renderer.domElement.style.cursor = 'default';
+    }
+  });
+
+  let focusedCard = null;
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      focusedCard = null;
+      closeLightbox();
+      closeGallery();
+    }
+  });
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    SoundEngine.unlock(); updatePtr(e); raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(cardEntities.map(c => c.slabMesh), false);
+    if (!hits.length) { focusedCard = null; return; }
+    const card = hits[0].object.userData.card;
+    if (phase === 'select') selectCard(card);
+    else if (card.selectedSlot >= 0) {
+      if (!card.revealed) revealCard(card);
+      else {
+        focusedCard = (focusedCard === card) ? null : card;
+        activeInspectIdx = card.selectedSlot; activePanelTab = 'card'; openPanel();
+      }
+    }
+  });
+
+  /* =========================================================================
+     9. HUD & READING DRAWER
+     ========================================================================= */
+  const whisperBar = document.getElementById('whisper-bar');
+  const btnMain = document.getElementById('btn-main-action');
+  const btnTogglePanel = document.getElementById('btn-toggle-panel');
+  const slotPips = Array.from(document.querySelectorAll('#slot-pips .slot-pip'));
+  const panel = document.getElementById('reading-panel');
+  const panelBody = document.getElementById('panel-body');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  const setWhisper = t => whisperBar.textContent = t;
+  const flashToast = t => { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200); };
+
+  function updateHUD() {
+    slotPips.forEach((p, i) => { p.classList.remove('filled','revealed'); const c = selectedOrder[i]; if (c) p.classList.add(c.revealed ? 'revealed' : 'filled'); });
+    if (phase === 'select') {
+      btnMain.disabled = selectedOrder.length === 0;
+      btnMain.textContent = selectedOrder.length ? `Begin Reveal (${selectedOrder.length})` : 'Select Plates';
+      btnTogglePanel.style.display = 'none';
+      setWhisper(selectedOrder.length === 0 ? 'The veiled oracle awaits. Select up to five plates from the outer arc.'
+        : selectedOrder.length < 5 ? `${selectedOrder.length} of 5 plates drawn to the sanctum. Choose more or begin the reveal.`
+        : 'Five plates rest in alignment. Begin the reveal when ready.');
+    } else if (phase === 'reveal') {
+      btnMain.disabled = false; btnMain.textContent = `Reveal Next (${selectedOrder.filter(c => !c.revealed).length})`;
+      btnTogglePanel.style.display = selectedOrder.some(c => c.revealed) ? 'inline-flex' : 'none';
+    } else {
+      btnMain.disabled = false; btnMain.textContent = 'View Full Spread';
+      btnTogglePanel.style.display = 'inline-flex';
+      setWhisper('Every chosen plate stands illuminated before the veiled oracle.');
+    }
+  }
+
+  const openPanel = () => { renderPanel(); panel.classList.add('open'); };
+  const closePanel = () => panel.classList.remove('open');
+
+  function renderPanel() {
+    document.getElementById('tab-card').classList.toggle('active', activePanelTab === 'card');
+    document.getElementById('tab-spread').classList.toggle('active', activePanelTab === 'spread');
+    const rev = selectedOrder.filter(c => c.revealed);
+    if (!rev.length) { panelBody.innerHTML = `<div class="reading-prose" style="padding-top:24px;">Turn the first plate to hear what the oracle holds.</div>`; return; }
+
+    if (activePanelTab === 'card') {
+      const card = (activeInspectIdx >= 0 && selectedOrder[activeInspectIdx]?.revealed) ? selectedOrder[activeInspectIdx] : rev[rev.length-1];
+      const pos = SPREAD_POSITIONS[card.selectedSlot] || { role: 'Omen', sub: '' };
+      const imgSrc = frontDataUrlCache.get(card.data.id) || `./${card.data.img}`;
+      panelBody.innerHTML = `
+        <div class="card-preview-frame"><img src="${imgSrc}" alt="${card.data.name}" class="${card.reversed ? 'reversed' : ''}" /></div>
+        <div class="card-meta-lineage">${card.data.num} &middot; ${card.data.lineage}</div>
+        <div class="card-meta-title">${card.data.name}</div>
+        <div class="card-meta-pos">${pos.role} <span class="orientation-badge ${card.reversed ? 'reversed' : 'upright'}">${card.reversed ? 'Reversed' : 'Upright'}</span></div>
+        <div class="keyword-row">${card.data.keywords.map(k => `<span class="keyword-pill">${k}</span>`).join('')}</div>
+        <p class="reading-prose">${card.reversed ? card.data.reversed : card.data.upright}</p>
+        <div style="text-align:center;font-size:11px;color:var(--muted);font-style:italic;">${pos.sub}</div>`;
+    } else {
+      panelBody.innerHTML = selectedOrder.map((card, idx) => {
+        const pos = SPREAD_POSITIONS[idx] || { role: `Slot ${idx+1}` };
+        if (!card.revealed) return `<div class="spread-item" data-reveal-slot="${idx}"><div class="spread-thumb" style="background:rgba(217,180,107,0.12);display:grid;place-items:center;color:var(--gold);">&#10022;</div><div><div class="spread-pos">${pos.role}</div><div class="spread-name" style="color:var(--muted);">Face Down Plate</div><div class="spread-line">Tap to reveal omen</div></div></div>`;
+        const src = frontDataUrlCache.get(card.data.id) || `./${card.data.img}`;
+        return `<div class="spread-item ${activeInspectIdx===idx?'active':''}" data-inspect-slot="${idx}"><div class="spread-thumb"><img src="${src}" class="${card.reversed?'reversed':''}" alt="${card.data.name}"/></div><div><div class="spread-pos">${pos.role} &middot; ${card.reversed?'Rev.':'Up.'}</div><div class="spread-name">${card.data.name}</div><div class="spread-line">${card.data.lineage}</div></div></div>`;
+      }).join('');
+      panelBody.querySelectorAll('[data-inspect-slot]').forEach(el => el.addEventListener('click', () => { activeInspectIdx = Number(el.dataset.inspectSlot); activePanelTab = 'card'; renderPanel(); }));
+      panelBody.querySelectorAll('[data-reveal-slot]').forEach(el => el.addEventListener('click', () => revealCard(selectedOrder[Number(el.dataset.revealSlot)])));
+    }
+  }
+
+  btnMain.addEventListener('click', () => { SoundEngine.unlock(); if (phase === 'select') beginReveal(); else revealNext(); });
+  btnTogglePanel.addEventListener('click', () => panel.classList.contains('open') ? closePanel() : openPanel());
+  document.getElementById('btn-close-panel').addEventListener('click', closePanel);
+  document.getElementById('tab-card').addEventListener('click', () => { activePanelTab = 'card'; renderPanel(); });
+  document.getElementById('tab-spread').addEventListener('click', () => { activePanelTab = 'spread'; renderPanel(); });
+  document.getElementById('btn-audio').addEventListener('click', () => {
+    const on = SoundEngine.toggle();
+    document.getElementById('audio-label').textContent = on ? 'Sound On' : 'Sound Off';
+    document.getElementById('audio-icon').textContent = on ? '♫' : '♪';
+  });
+  document.getElementById('btn-reseed').addEventListener('click', async () => {
+    SoundEngine.unlock(); SoundEngine.playReseed();
+    await dealNewArc();
+    flashToast('Fresh volatile seed cast — arc redrawn');
+  });
+
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight, aspect = w / Math.max(1, h);
+    camera.aspect = aspect; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    const pull = aspect < 1.35 ? (1.35 - aspect) * 6.2 : 0;
+    BASE_CAM_POS.set(0, 6.2 + pull*0.55, 10.6 + pull);
+  }
+  window.addEventListener('resize', onResize);
+
+  const clock = new THREE.Clock(), targetCam = new THREE.Vector3(), targetLook = new THREE.Vector3();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+    const flL = 1 + Math.sin(t*7.3)*0.08 + Math.sin(t*17.1)*0.04;
+    const flR = 1 + Math.sin(t*6.1+1.4)*0.08 + Math.cos(t*15.7)*0.04;
+    candleLightL.intensity = 2.8*flL; candleLightR.intensity = 2.8*flR;
+    candleFlames.forEach((f, i) => { const fl = i===0?flL:flR; f.scale.set(0.95+(fl-1)*0.7, 0.9+(fl-1)*1.4, 0.95+(fl-1)*0.7); f.rotation.z = Math.sin(t*5.2+i)*0.08; });
+
+    oracleGroup.position.y = Math.sin(t*0.85)*0.035;
+    eyeMat.opacity = 0.55 + Math.sin(t*1.9)*0.22;
+    eyeGroup.position.x = THREE.MathUtils.lerp(eyeGroup.position.x, hoveredCard ? THREE.MathUtils.clamp(hoveredCard.root.position.x*0.015, -0.07, 0.07) : 0, dt*3);
+
+    const da = dustGeo.attributes.position;
+    for (let i = 0; i < dustCount; i++) { let y = da.getY(i) + dustSpd[i]*dt; if (y > 6.8) y = 0.2; da.setY(i, y); da.setX(i, da.getX(i) + Math.sin(t*0.4+i)*0.0022); }
+    da.needsUpdate = true;
+
+    for (let i = burstParticles.length-1; i >= 0; i--) {
+      const p = burstParticles[i]; p.life += dt;
+      if (p.life >= p.maxLife) { scene.remove(p.mesh); p.mesh.material.dispose(); burstParticles.splice(i, 1); continue; }
+      p.vy -= 2.2*dt; p.mesh.position.x += p.vx*dt; p.mesh.position.y += p.vy*dt; p.mesh.position.z += p.vz*dt;
+      const r = 1 - p.life/p.maxLife; p.mesh.material.opacity = r*0.95; p.mesh.scale.setScalar(r);
+    }
+
+    slotGlowRings.forEach((r, i) => {
+      const o = selectedOrder[i];
+      if (!o) { r.material.color.setHex(0xd9b46b); r.material.opacity = phase==='select' ? 0.16+Math.sin(t*2+i)*0.05 : 0.06; }
+      else if (!o.revealed) { r.material.color.setHex(0xf4d898); r.material.opacity = phase==='reveal' ? 0.48+Math.sin(t*3.8+i)*0.22 : 0.28; }
+      else { r.material.color.setHex(0x8fd6f2); r.material.opacity = 0.42; }
+    });
+
+    cardEntities.forEach(c => {
+      if (c.shuffleAnim) {
+        const sa = c.shuffleAnim;
+        sa.elapsed += dt;
+        if (sa.elapsed < sa.swirlDur) {
+          const sp = sa.elapsed / sa.swirlDur;
+          const env = Math.sin(sp * Math.PI);
+          const orbit = sa.phaseOffset + sp * Math.PI * 2.8 * sa.side;
+          c.root.position.x = Math.sin(orbit) * 1.45 * env;
+          c.root.position.z = -1.25 + Math.cos(orbit) * 0.58 * env;
+          c.root.position.y = sa.stackY + Math.sin(sp * Math.PI * 2 + sa.phaseOffset) * 0.32 * env + 0.55 * env;
+          c.root.rotation.y = Math.sin(sp * Math.PI * 2) * 0.45 * sa.side;
+          c.pivot.rotation.z = Math.sin(orbit) * 0.14 * env;
+        } else {
+          const fp = (sa.elapsed - sa.swirlDur - sa.delay) / sa.fanDur;
+          if (fp <= 0) {
+            c.root.position.set(0, sa.stackY, -1.25);
+            c.root.rotation.y = 0;
+            c.pivot.rotation.z = 0;
+          } else if (fp < 1) {
+            const e = easeInOutCubic(fp);
+            c.root.position.set(
+              THREE.MathUtils.lerp(0, c.homePos.x, e),
+              THREE.MathUtils.lerp(sa.stackY, c.homePos.y, e) + Math.sin(fp * Math.PI) * 1.05,
+              THREE.MathUtils.lerp(-1.25, c.homePos.z, e)
+            );
+            c.root.rotation.y = THREE.MathUtils.lerp(0, c.homeRotY, e);
+            c.pivot.rotation.x = Math.sin(fp * Math.PI) * 0.16;
+            c.pivot.rotation.z = 0;
+          } else {
+            c.root.position.copy(c.homePos);
+            c.root.rotation.y = c.homeRotY;
+            c.pivot.rotation.x = 0;
+            c.pivot.rotation.z = 0;
+            c.shuffleAnim = null;
+            if (c.index % 3 === 0) SoundEngine.playSettle();
+          }
+        }
+      } else if (c.anim) {
+        c.anim.elapsed += dt; const p = Math.min(1, c.anim.elapsed/c.anim.duration), e = easeInOutCubic(p);
+        c.root.position.lerpVectors(c.anim.startPos, c.anim.endPos, e);
+        c.root.position.y += Math.sin(p*Math.PI)*c.anim.lift;
+        c.root.rotation.y = THREE.MathUtils.lerp(c.anim.startRotY, c.anim.endRotY, e);
+        c.pivot.rotation.x = Math.sin(p*Math.PI)*0.18;
+        if (p >= 1) { c.root.position.copy(c.anim.endPos); c.root.rotation.y = c.anim.endRotY; c.pivot.rotation.x = 0; const cb = c.anim.onComplete; c.anim = null; if (cb) cb(); }
+      } else if (c.flipAnim) {
+        c.flipAnim.elapsed += dt; const p = Math.min(1, c.flipAnim.elapsed/c.flipAnim.duration), e = easeInOutCubic(p);
+        c.root.position.y = c.flipAnim.baseY + Math.sin(p*Math.PI)*1.65;
+        c.pivot.rotation.z = THREE.MathUtils.lerp(c.flipAnim.startRotZ, c.flipAnim.endRotZ, e);
+        c.pivot.rotation.x = Math.sin(p*Math.PI)*0.24;
+        if (p > 0.45 && !c.flipAnim.sound) { c.flipAnim.sound = true; SoundEngine.playRevealChord(c.reversed); }
+        if (p > 0.56 && !c.flipAnim.burst) { c.flipAnim.burst = true; spawnBurst(c.root.position, new THREE.Color(LINEAGE_COLOR[c.data.lineage] || '#e6c16c')); openPanel(); }
+        if (p >= 1) { c.root.position.y = c.flipAnim.baseY; c.pivot.rotation.z = Math.PI; c.pivot.rotation.x = 0; c.flipAnim = null; SoundEngine.playSettle(); }
+      } else {
+        const wh = (hoveredCard === c && (phase==='select' || c.selectedSlot>=0)) ? 0.16 : 0;
+        c.hoverLift = THREE.MathUtils.lerp(c.hoverLift, wh, dt*10);
+        c.root.position.y = (c.selectedSlot>=0 ? SLOT_POSITIONS[c.selectedSlot].y : c.homePos.y) + c.hoverLift;
+      }
+    });
+
+    const activeFocus = cardEntities.find(c => c.flipAnim) || focusedCard;
+    if (activeFocus) {
+      const fx = activeFocus.root.position.x;
+      const fz = activeFocus.root.position.z;
+      const fy = activeFocus.root.position.y;
+      const xBias = (panel.classList.contains('open') && window.innerWidth > 720) ? 0.55 : 0;
+      targetCam.set(fx + xBias + parallax.x * 0.14, fy + 2.85, fz + 2.15);
+      targetLook.set(fx + xBias, fy + 0.08, fz - 0.08);
+    } else if (phase === 'select') {
+      targetCam.set(BASE_CAM_POS.x + parallax.x*0.55, BASE_CAM_POS.y + Math.sin(t*0.35)*0.08 - parallax.y*0.22, BASE_CAM_POS.z);
+      targetLook.copy(BASE_LOOK_AT);
+    } else {
+      const rp = camera.aspect < 1.35 ? 1.8 : 0;
+      targetCam.set((panel.classList.contains('open') && window.innerWidth>720 ? 1.05 : 0) + parallax.x*0.32, 5.5 + rp*0.55, 5.1 + rp);
+      targetLook.set(panel.classList.contains('open') && window.innerWidth>720 ? 0.85 : 0, 0.4, -1.35);
+    }
+    camera.position.lerp(targetCam, dt * (activeFocus ? 3.8 : 2.2)); camera.lookAt(targetLook);
+    renderer.render(scene, camera);
+  }
+
+  /* =========================================================================
+     10. 48-CARD GALLERY & LIGHTBOX
+     ========================================================================= */
+  const galleryOverlay = document.getElementById('gallery-overlay');
+  const galleryGrid = document.getElementById('gallery-grid');
+  const galleryFilters = document.getElementById('gallery-filters');
+  const lightbox = document.getElementById('gallery-lightbox');
+  let galleryLineage = 'All';
+
+  function closeLightbox() { lightbox.classList.remove('open'); }
+  function closeGallery() { galleryOverlay.classList.remove('open'); galleryOverlay.setAttribute('aria-hidden', 'true'); }
+  function openLightbox(card) {
+    document.getElementById('lb-img').src = frontDataUrlCache.get(card.id) || `./${card.img}`;
+    document.getElementById('lb-img').alt = card.name;
+    document.getElementById('lb-lineage').textContent = `${card.num} · ${card.lineage}`;
+    document.getElementById('lb-title').textContent = card.name;
+    document.getElementById('lb-keywords').innerHTML = card.keywords.map(k => `<span class="keyword-pill">${k}</span>`).join('');
+    document.getElementById('lb-upright').textContent = card.upright;
+    document.getElementById('lb-reversed').textContent = card.reversed;
+    lightbox.classList.add('open');
+  }
+  function renderGallery() {
+    const lineages = ['All', ...Object.keys(LINEAGE_COLOR)];
+    galleryFilters.innerHTML = lineages.map(l => `<button class="filter-pill ${galleryLineage===l?'active':''}" data-lineage="${l}">${l}</button>`).join('');
+    galleryFilters.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => { galleryLineage = btn.dataset.lineage; renderGallery(); });
+    });
+    const list = galleryLineage === 'All' ? HYBRID_DECK : HYBRID_DECK.filter(c => c.lineage === galleryLineage);
+    galleryGrid.innerHTML = list.map(c => `
+      <div class="gallery-card" data-cid="${c.id}">
+        <img src="./${c.img}" loading="lazy" alt="${c.name}" />
+        <div class="gallery-card-meta">
+          <div class="gallery-card-num">${c.num} &middot; ${c.lineage.split(' ')[0]}</div>
+          <div class="gallery-card-name">${c.name}</div>
+        </div>
+      </div>`).join('');
+    galleryGrid.querySelectorAll('.gallery-card').forEach(el => {
+      el.addEventListener('click', () => {
+        const card = HYBRID_DECK.find(c => c.id === el.dataset.cid);
+        if (card) openLightbox(card);
+      });
+    });
+  }
+  document.getElementById('btn-gallery').addEventListener('click', () => {
+    renderGallery();
+    galleryOverlay.classList.add('open');
+    galleryOverlay.setAttribute('aria-hidden', 'false');
+  });
+  document.getElementById('btn-close-gallery').addEventListener('click', closeGallery);
+  document.getElementById('btn-close-lightbox').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+
+  window.addEventListener('load', async () => {
+    onResize();
+    sharedBackTex = createOrnateCardBackTexture();
+    await dealNewArc();
+    animate();
+    setTimeout(() => document.getElementById('loading-veil').classList.add('hidden'), 300);
+  });
+})();
+</script>
+</body>
+</html>
