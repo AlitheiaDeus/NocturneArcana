@@ -1647,12 +1647,23 @@
   function beginReveal() {
     if (!selectedOrder.length || phase !== 'select') return;
     phase = 'reveal'; updateHUD();
+    // Gather leftover ambient cards into a calm flat stack beside the Oracle
+    ambientState.formation = 'stack';
+    ambientCards.forEach(ac => {
+      ac.spinBoostX = ac.spinBoostY = ac.spinBoostZ = 0;
+      ac.spinAngleX = ac.spinAngleY = ac.spinAngleZ = 0;
+    });
+    let stackIdx = 0;
     cardEntities.forEach((c, i) => {
       if (c.selectedSlot < 0) {
-        const dir = c.homePos.x >= 0 ? 1 : -1;
-        const flyPos = new THREE.Vector3(c.homePos.x + dir * (4.5 + (i % 3) * 1.4), c.homePos.y + 3.2 + (i % 4) * 0.6, c.homePos.z - 8.5);
-        slideTo(c, flyPos, c.homeRotY + dir * 0.9, 0.95 + (i % 4) * 0.08, () => {
-          c.root.visible = false;
+        const offX = (Math.random() - 0.5) * 0.14;
+        const offZ = (Math.random() - 0.5) * 0.14;
+        const yaw = (Math.random() - 0.5) * 0.28;
+        const yPos = CARD_T * 0.5 + 0.008 + (ambientCards.length + stackIdx) * (CARD_T + 0.004);
+        c.stackY = yPos;
+        stackIdx++;
+        slideTo(c, new THREE.Vector3(2.65 + offX, yPos, -4.25 + offZ), yaw, 0.85 + (i % 4) * 0.07, () => {
+          SoundEngine.playSettle();
         });
       }
     });
@@ -1959,7 +1970,7 @@
       r.scale.setScalar(1);
     });
 
-    const calm = (phase !== 'select' || focusedCard);
+    const calm = (ambientState.formation === 'orbit') && Boolean(focusedCard);
     ambientState.retreat = THREE.MathUtils.lerp(ambientState.retreat, calm ? 1 : 0, Math.min(1, dt * 2.4));
     if (ambientState.mode === 'gather' || ambientState.mode === 'explode') {
       ambientState.t += dt;
@@ -2137,7 +2148,7 @@
       } else {
         const wh = (hoveredCard === c && (phase==='select' || c.selectedSlot>=0)) ? 0.16 : 0;
         c.hoverLift = THREE.MathUtils.lerp(c.hoverLift, wh, dt*10);
-        c.root.position.y = (c.selectedSlot>=0 ? SLOT_POSITIONS[c.selectedSlot].y : c.homePos.y) + c.hoverLift;
+        c.root.position.y = (c.selectedSlot >= 0 ? SLOT_POSITIONS[c.selectedSlot].y : (c.stackY !== undefined ? c.stackY : c.homePos.y)) + c.hoverLift;
       }
     });
 
